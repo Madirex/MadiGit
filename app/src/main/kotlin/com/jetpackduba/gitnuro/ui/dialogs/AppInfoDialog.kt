@@ -50,6 +50,8 @@ fun AppInfoDialog(
                             modifier = Modifier.padding(top = 16.dp)
                         )
 
+                        Text("Based on Gitnuro by JetpackDuba. Licensed under GPL-3.0.", modifier = Modifier.padding(top = 12.dp))
+
                         Text(
                             stringResource(Res.string.app_info_open_source_projects),
                             style = MaterialTheme.typography.body1,

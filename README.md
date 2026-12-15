@@ -1,10 +1,10 @@
-# Gitnuro - Multiplatform Git Client
+# MadiGit - Multiplatform Git Client
 
 [![Latest release](https://img.shields.io/github/v/release/JetpackDuba/Gitnuro?color=blue&label=latest%20release)](https://github.com/JetpackDuba/Gitnuro/releases/latest)
 
 ![Icon](res/img/cover.png)
 
-A FOSS Git client based on (Jetbrains) Compose and JGit.
+MadiGit is a GPL-3.0 fork of [Gitnuro](https://github.com/JetpackDuba/Gitnuro), created by JetpackDuba. It uses JetBrains Compose and JGit. The links and development instructions below refer to the upstream project.
 
 The main goal of Gitnuro is to provide a multiplatform open source Git client without any kind of constraint to how you
 can use it nor relying on web technologies.
