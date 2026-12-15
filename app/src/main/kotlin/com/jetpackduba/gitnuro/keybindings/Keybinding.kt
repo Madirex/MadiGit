@@ -77,6 +77,7 @@ enum class KeybindingOption {
      * Used to open a new tab
      */
     OPEN_NEW_TAB,
+    REOPEN_CLOSED_TAB,
 
     /**
      * Used to close current tab
@@ -142,6 +143,9 @@ private fun baseKeybindings() = mapOf(
     KeybindingOption.OPEN_NEW_TAB to listOf(
         Keybinding(key = Key.T, control = true),
     ),
+    KeybindingOption.REOPEN_CLOSED_TAB to listOf(
+        Keybinding(key = Key.T, control = true, shift = true),
+    ),
     KeybindingOption.CLOSE_CURRENT_TAB to listOf(
         Keybinding(key = Key.W, control = true),
     ),
@@ -174,6 +178,7 @@ private fun macKeybindings(): Map<KeybindingOption, List<Keybinding>> {
         KeybindingOption.STASH_POP,
         KeybindingOption.OPEN_REPOSITORY,
         KeybindingOption.OPEN_NEW_TAB,
+        KeybindingOption.REOPEN_CLOSED_TAB,
         KeybindingOption.CLOSE_CURRENT_TAB,
         KeybindingOption.SETTINGS,
     )

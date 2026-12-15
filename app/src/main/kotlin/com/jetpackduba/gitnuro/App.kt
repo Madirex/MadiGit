@@ -321,6 +321,11 @@ class App @Inject constructor(
                     .background(MaterialTheme.colors.background)
                     .onPreviewKeyEvent {
                         when {
+                            it.matchesBinding(KeybindingOption.REOPEN_CLOSED_TAB) -> {
+                                appViewModel.reopenClosedTab()
+                                true
+                            }
+
                             it.matchesBinding(KeybindingOption.OPEN_NEW_TAB) -> {
                                 appViewModel.addNewEmptyTab()
                                 true

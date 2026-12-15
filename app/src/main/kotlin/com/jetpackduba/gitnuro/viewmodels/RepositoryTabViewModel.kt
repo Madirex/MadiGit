@@ -189,6 +189,10 @@ class RepositoryTabViewModel @AssistedInject constructor(
     val commitAuthorRequestState = commitAuthorRequestHolder.requestState
 
 
+    internal var initialGroup: String? = null
+
+    internal fun addTabInGroup(group: String) = appViewModel.addEmptyTabInGroup(group)
+
     internal val tabPath: String?
         get() = when (val state = repositorySelectionState.value) {
             is RepositorySelectionState.Open -> state.path

@@ -30,6 +30,22 @@ class AppViewModel @Inject constructor(
     val currentTab: StateFlow<TabInformation<RepositoryTabViewModel>?>
         field = MutableStateFlow<TabInformation<RepositoryTabViewModel>?>(null)
 
+    private val closedTabs = ClosedTabHistory()
+    private var emptyFallback: TabInformation<RepositoryTabViewModel>? = null
+
+    fun reopenClosedTab() {
+        val closed = closedTabs.pop() ?: return
+        val restored = newAppTab2(closed.path)
+        val previous = tabs.value
+        val fallback = previous.singleOrNull()?.takeIf { it === emptyFallback && it.data.tabPath == null }
+        tabs.value = if (fallback != null) listOf(restored) else previous.toMutableList().apply {
+            add(closed.index.coerceAtMost(size), restored)
+        }
+        emptyFallback = null
+        selectTab(restored)
+        fallback?.data?.dispose()
+    }
+
     suspend fun loadPersistedTabs() {
         val repositoriesSaved = tabsOpenRepository.openTabs.firstOrNull().orEmpty()
         val repositoriesList = repositoriesSaved.map { path ->
@@ -88,7 +104,7 @@ class AppViewModel @Inject constructor(
             val path = tab.data.tabPath?.let { Path.of(it).toAbsolutePath().normalize() } ?: return@mapNotNull null
             (if (path.fileName?.toString() == ".git") path.parent else path) to tab
         }.toMap()
-        val additions = paths.filterNot { it in opened }.map { newAppTab2(it.toString()) }
+        val additions = paths.filterNot { it in opened }.map { newAppTab2(it.toString(), welcome.initialGroup) }
         if (additions.isEmpty()) {
             paths.firstOrNull()?.let { opened[it]?.let(::selectTab) }
             return
@@ -112,14 +128,18 @@ class AppViewModel @Inject constructor(
 
     fun closeTab(tab: TabInformation<RepositoryTabViewModel>) = viewModelScope.launch {
         val tabsList = tabs.value.toMutableList()
+        val index = tabsList.indexOf(tab)
+        if (index < 0) return@launch
+        closedTabs.record(tab.data.tabPath, index)
         var newCurrentTab: TabInformation<RepositoryTabViewModel>? = null
         tab.data.dispose()
 
         if (currentTab.value == tab) {
-            val index = tabsList.indexOf(tab)
+
 
             if (tabsList.count() == 1) {
                 newCurrentTab = newAppTab2()
+                emptyFallback = newCurrentTab
             } else if (index > 0) {
                 newCurrentTab = tabsList[index - 1]
             } else if (index == 0) {
@@ -166,8 +186,10 @@ class AppViewModel @Inject constructor(
         tabsOpenRepository.updateSelectedTabIndex(tabsToPersist.indexOfFirst { it.first == currentTab.value })
     }
 
-    fun addNewEmptyTab() {
-        val newTab = newAppTab2()
+    fun addNewEmptyTab() = addEmptyTabInGroup(null)
+
+    internal fun addEmptyTabInGroup(group: String?) {
+        val newTab = newAppTab2(group = group)
 
         tabs.update {
             it.toMutableList().apply {
@@ -178,12 +200,13 @@ class AppViewModel @Inject constructor(
         currentTab.value = newTab
     }
 
-    private fun newAppTab2(path: String? = null): TabInformation<RepositoryTabViewModel> {
+    private fun newAppTab2(path: String? = null, group: String? = null): TabInformation<RepositoryTabViewModel> {
         val tabComponent: TabComponent = tabComponentFactory.create()
         val viewModel = tabComponent
             .repositoryTabViewModelFactory()
             .create(path)
 
+        viewModel.initialGroup = group
         return TabInformation(viewModel)
     }
 

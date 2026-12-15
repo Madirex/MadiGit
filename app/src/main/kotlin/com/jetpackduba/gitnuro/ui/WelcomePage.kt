@@ -89,7 +89,6 @@ fun WelcomePage(
         onOpenKnownRepository = { repositoryTabViewModel.openRepository(it) },
         onOpenUrlInBrowser = { repositoryTabViewModel.openUrlInBrowser(it) },
         onRemoveRepositoryFromRecent = { repositoryTabViewModel.removeRepositoryFromRecent(it) },
-        onShowAppInfo = onShowAppInfo,
     )
 }
 
@@ -113,7 +112,6 @@ fun WelcomeViewPreview() {
             onStartRepository = {},
             onOpenUrlInBrowser = {},
             onRemoveRepositoryFromRecent = {},
-            onShowAppInfo = {},
         )
     }
 }
@@ -130,7 +128,6 @@ fun WelcomeView(
     onStartRepository: () -> Unit,
     onOpenUrlInBrowser: (String) -> Unit,
     onRemoveRepositoryFromRecent: (String) -> Unit,
-    onShowAppInfo: () -> Unit,
 ) {
 
     val searchFocusRequester = remember { FocusRequester() }
@@ -180,9 +177,7 @@ fun WelcomeView(
                     onOpenRepository = onOpenRepository,
                     onStartRepository = onStartRepository,
                     onShowCloneView = onShowCloneDialog,
-                    onShowAdditionalInfo = { onShowAppInfo() },
                     onShowSettings = onShowSettings,
-                    onOpenUrlInBrowser = onOpenUrlInBrowser,
                 )
 
                 RecentRepositories(
@@ -255,9 +250,7 @@ fun HomeButtons(
     onOpenRepository: () -> Unit,
     onStartRepository: () -> Unit,
     onShowCloneView: () -> Unit,
-    onShowAdditionalInfo: () -> Unit,
     onShowSettings: () -> Unit,
-    onOpenUrlInBrowser: (String) -> Unit,
 ) {
     Column {
         ButtonTile(
@@ -281,34 +274,6 @@ fun HomeButtons(
             title = stringResource(Res.string.home_button_start_repository),
             painter = painterResource(Res.drawable.open),
             onClick = onStartRepository
-        )
-
-        Text(
-            stringResource(Res.string.home_button_additional_information),
-            style = MaterialTheme.typography.h3,
-            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-        )
-
-        IconTextButton(
-            title = stringResource(Res.string.home_button_source_code),
-            painter = painterResource(Res.drawable.code),
-            onClick = {
-                onOpenUrlInBrowser("https://github.com/JetpackDuba/Gitnuro")
-            }
-        )
-
-        IconTextButton(
-            title = stringResource(Res.string.home_button_report_bug),
-            painter = painterResource(Res.drawable.bug),
-            onClick = {
-                onOpenUrlInBrowser("https://github.com/JetpackDuba/Gitnuro/issues")
-            }
-        )
-
-        IconTextButton(
-            title = stringResource(Res.string.home_button_additional_information),
-            painter = painterResource(Res.drawable.info),
-            onClick = onShowAdditionalInfo
         )
 
         IconTextButton(
