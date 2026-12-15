@@ -18,6 +18,9 @@
 
 
     <!-- Home page -->
+    <string name="home_open_folder">Open all repositories from folder</string>
+    <string name="home_scanning_repositories">Searching for repositories…</string>
+    <string name="home_no_repositories">No repositories found. Try again</string>
     <string name="home_button_open_repository">Open a repository</string>
     <string name="home_button_clone_repository">Clone a repository</string>
     <string name="home_button_start_repository">Start a local repository</string>

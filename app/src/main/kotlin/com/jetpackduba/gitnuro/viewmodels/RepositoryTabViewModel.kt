@@ -43,6 +43,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.io.File
+import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val MIN_TIME_AFTER_GIT_OPERATION = 2000L
@@ -187,6 +188,18 @@ class RepositoryTabViewModel @AssistedInject constructor(
     val credentialsState = credentialsStateManager.credentialsState
     val commitAuthorRequestState = commitAuthorRequestHolder.requestState
 
+
+    internal val tabPath: String?
+        get() = when (val state = repositorySelectionState.value) {
+            is RepositorySelectionState.Open -> state.path
+            is RepositorySelectionState.Opening -> state.path
+            RepositorySelectionState.Unknown -> initialPath
+            RepositorySelectionState.None -> null
+        }
+
+    fun openRepositories(paths: List<Path>) {
+        appViewModel.openRepositories(paths, this)
+    }
 
     fun openRepository(directory: String) {
         viewModelScope.launch {

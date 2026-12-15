@@ -3,7 +3,7 @@ package com.jetpackduba.gitnuro.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jetpackduba.gitnuro.di.TabComponent
-import com.jetpackduba.gitnuro.domain.models.RepositorySelectionState
+import java.nio.file.Path
 import com.jetpackduba.gitnuro.domain.repositories.GlobalSettingsRepository
 import com.jetpackduba.gitnuro.domain.repositories.TabsOpenRepository
 import com.jetpackduba.gitnuro.domain.usecases.CleanRepositoriesResourcesUseCase
@@ -79,6 +79,29 @@ class AppViewModel @Inject constructor(
         updatePersistedTabs()
     }
 
+    fun openRepositories(paths: List<Path>, welcome: RepositoryTabViewModel) {
+        val existing = tabs.value
+        val index = existing.indexOfFirst { it.data === welcome }
+        if (index < 0 || currentTab.value?.data !== welcome || welcome.tabPath != null) return
+
+        val opened = existing.mapNotNull { tab ->
+            val path = tab.data.tabPath?.let { Path.of(it).toAbsolutePath().normalize() } ?: return@mapNotNull null
+            (if (path.fileName?.toString() == ".git") path.parent else path) to tab
+        }.toMap()
+        val additions = paths.filterNot { it in opened }.map { newAppTab2(it.toString()) }
+        if (additions.isEmpty()) {
+            paths.firstOrNull()?.let { opened[it]?.let(::selectTab) }
+            return
+        }
+
+        tabs.value = existing.toMutableList().apply {
+            removeAt(index)
+            addAll(index, additions)
+        }
+        selectTab(additions.first())
+        welcome.dispose()
+    }
+
     fun selectTab(tab: TabInformation<RepositoryTabViewModel>) {
         currentTab.value = tab
 
@@ -135,15 +158,7 @@ class AppViewModel @Inject constructor(
         val tabsToPersist = tabs
             .value
             .mapNotNull {
-                when (val selectionState = it.data.repositorySelectionState.value) {
-                    RepositorySelectionState.None -> null
-                    is RepositorySelectionState.Open -> it to selectionState.path
-                    is RepositorySelectionState.Opening -> it to selectionState.path
-                    RepositorySelectionState.Unknown -> {
-                        val path = it.data.repositoryPath.value ?: return@mapNotNull null
-                        it to path
-                    }
-                }
+                it to (it.data.tabPath ?: return@mapNotNull null)
             }
 
         val paths = tabsToPersist.map { it.second }

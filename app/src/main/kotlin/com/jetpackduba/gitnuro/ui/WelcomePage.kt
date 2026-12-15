@@ -49,6 +49,8 @@ import com.jetpackduba.gitnuro.ui.components.tooltip.DelayedTooltip
 import com.jetpackduba.gitnuro.ui.components.tooltip.InstantTooltip
 import com.jetpackduba.gitnuro.updates.Update
 import com.jetpackduba.gitnuro.viewmodels.RepositoryTabViewModel
+import com.jetpackduba.gitnuro.system.findRepositories
+import java.nio.file.Path
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -83,6 +85,7 @@ fun WelcomePage(
                 repositoryTabViewModel.initLocalRepository(dir)
             }
         },
+        openFolderButton = { OpenFolderButton(repositoryTabViewModel) },
         onOpenKnownRepository = { repositoryTabViewModel.openRepository(it) },
         onOpenUrlInBrowser = { repositoryTabViewModel.openUrlInBrowser(it) },
         onRemoveRepositoryFromRecent = { repositoryTabViewModel.removeRepositoryFromRecent(it) },
@@ -104,6 +107,7 @@ fun WelcomeViewPreview() {
             newUpdate = null,
             onShowCloneDialog = {},
             onShowSettings = {},
+            openFolderButton = {},
             onOpenRepository = {},
             onOpenKnownRepository = {},
             onStartRepository = {},
@@ -120,6 +124,7 @@ fun WelcomeView(
     newUpdate: Update?,
     onShowCloneDialog: () -> Unit,
     onShowSettings: () -> Unit,
+    openFolderButton: @Composable () -> Unit,
     onOpenRepository: () -> Unit,
     onOpenKnownRepository: (String) -> Unit,
     onStartRepository: () -> Unit,
@@ -171,6 +176,7 @@ fun WelcomeView(
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
             ) {
                 HomeButtons(
+                    openFolderButton = openFolderButton,
                     onOpenRepository = onOpenRepository,
                     onStartRepository = onStartRepository,
                     onShowCloneView = onShowCloneDialog,
@@ -212,7 +218,40 @@ fun WelcomeView(
 }
 
 @Composable
+private fun OpenFolderButton(viewModel: RepositoryTabViewModel) {
+    val scope = rememberCoroutineScope()
+    var scanning by remember { mutableStateOf(false) }
+    var empty by remember { mutableStateOf(false) }
+    ButtonTile(
+        modifier = Modifier.padding(bottom = 8.dp),
+        title = stringResource(when {
+            scanning -> Res.string.home_scanning_repositories
+            empty -> Res.string.home_no_repositories
+            else -> Res.string.home_open_folder
+        }),
+        painter = painterResource(Res.drawable.open),
+        onClick = {
+            if (!scanning) {
+                viewModel.openDirectoryPicker()?.let { directory ->
+                    scanning = true
+                    scope.launch {
+                        try {
+                            val paths = findRepositories(Path.of(directory))
+                            empty = paths.isEmpty()
+                            if (!empty) viewModel.openRepositories(paths)
+                        } finally {
+                            scanning = false
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
 fun HomeButtons(
+    openFolderButton: @Composable () -> Unit,
     onOpenRepository: () -> Unit,
     onStartRepository: () -> Unit,
     onShowCloneView: () -> Unit,
@@ -227,6 +266,8 @@ fun HomeButtons(
             painter = painterResource(Res.drawable.open),
             onClick = onOpenRepository
         )
+
+        openFolderButton()
 
         ButtonTile(
             modifier = Modifier.padding(bottom = 8.dp),
@@ -533,12 +574,12 @@ fun ButtonTile(
     OutlinedButton(
         onClick = onClick,
         modifier = modifier
-            .size(width = 280.dp, height = 56.dp)
+            .width(280.dp).heightIn(min = 56.dp)
             .handOnHover(),
         colors = ButtonDefaults.outlinedButtonColors(backgroundColor = MaterialTheme.colors.primary)
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
@@ -552,7 +593,7 @@ fun ButtonTile(
 
             Text(
                 text = title,
-                maxLines = 1,
+                maxLines = 2,
                 style = MaterialTheme.typography.body1,
                 color = MaterialTheme.colors.onPrimary,
             )

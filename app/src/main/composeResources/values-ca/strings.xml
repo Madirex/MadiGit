@@ -18,6 +18,9 @@
 
 
     <!-- Home page -->
+    <string name="home_open_folder">Obrir tots els repositoris d’una carpeta</string>
+    <string name="home_scanning_repositories">Cercant repositoris…</string>
+    <string name="home_no_repositories">Cap repositori. Torna a cercar</string>
     <string name="home_button_open_repository">Obrir repositori</string>
     <string name="home_button_clone_repository">Clonar repositori</string>
     <string name="home_button_start_repository">Iniciar repositori local</string>

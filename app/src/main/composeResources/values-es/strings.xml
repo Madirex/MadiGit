@@ -18,6 +18,9 @@
 
 
     <!-- Home page -->
+    <string name="home_open_folder">Abrir todos los repositorios de una carpeta</string>
+    <string name="home_scanning_repositories">Buscando repositorios…</string>
+    <string name="home_no_repositories">Sin repositorios. Volver a buscar</string>
     <string name="home_button_open_repository">Abrir repositorio</string>
     <string name="home_button_clone_repository">Clonar repositorio</string>
     <string name="home_button_start_repository">Iniciar repositorio local</string>
