@@ -22,3 +22,6 @@ src/main/resources/*gitnuro_rs*
 *.dylib
 *.dll
 *.so
+# Local portable MadiGit installation
+/MadiGit-portable/
+/MadiGit.lnk
