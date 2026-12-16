@@ -60,10 +60,9 @@ import org.jetbrains.compose.animatedimage.Blank
 import org.jetbrains.compose.animatedimage.animate
 import org.jetbrains.compose.animatedimage.loadAnimatedImage
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import java.io.FileInputStream
+import java.io.File
 import kotlin.math.max
 
 private const val MAX_MOVES_COUNT = 5
@@ -75,6 +74,15 @@ private fun <T> loadOrNull(key: Any, action: suspend () -> T?): T? {
         result = action()
     }
     return result
+}
+
+@Composable
+// The Windows portable base calls this overload from its precompiled RepositoryOpen.
+fun DiffPane(
+    viewModel: RepositoryOpenViewModel,
+    onCloseDiffView: () -> Unit,
+) {
+    DiffPane(Modifier, viewModel, onCloseDiffView)
 }
 
 @Composable
@@ -380,23 +388,30 @@ private fun ImageDiff(
     if (animatedImages.contains(contentType)) {
         AnimatedImage(imagePath, onOpenFileWithExternalApp)
     } else {
-        StaticImage(imagePath, onOpenFileWithExternalApp)
+        StaticImage(imagePath, contentType, onOpenFileWithExternalApp)
     }
 }
 
 @Composable
 private fun StaticImage(
     tempImagePath: String,
+    contentType: String,
     onOpenFileWithExternalApp: () -> Unit,
 ) {
-    var image by remember(tempImagePath) { mutableStateOf<ImageBitmap?>(null) }
+    var image by remember(tempImagePath, contentType) { mutableStateOf<ImageBitmap?>(null) }
+    var previewFailed by remember(tempImagePath, contentType) { mutableStateOf(false) }
 
-    LaunchedEffect(tempImagePath) {
-        withContext(Dispatchers.IO) {
-            FileInputStream(tempImagePath).use { inputStream ->
-                image = inputStream.readAllBytes().decodeToImageBitmap()
-            }
+    LaunchedEffect(tempImagePath, contentType) {
+        val result = withContext(Dispatchers.IO) {
+            runCatching { decodeDiffImage(File(tempImagePath), contentType) }
         }
+        image = result.getOrNull()
+        previewFailed = result.isFailure
+    }
+
+    if (previewFailed) {
+        TextButton(onClick = onOpenFileWithExternalApp) { Text("Open image in external app") }
+        return
     }
 
     Image(
