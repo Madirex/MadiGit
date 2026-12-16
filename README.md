@@ -1,6 +1,29 @@
 # MadiGit - Multiplatform Git Client
 
-[![Latest release](https://img.shields.io/github/v/release/JetpackDuba/Gitnuro?color=blue&label=latest%20release)](https://github.com/JetpackDuba/Gitnuro/releases/latest)
+## MadiGit portátil para Windows x64
+
+1. Abre PowerShell en la carpeta donde quieras guardar MadiGit. Clona el repositorio y entra en él.
+
+   ```powershell
+   git clone --branch develop https://github.com/Madirex/MadiGit.git
+   cd MadiGit
+   ```
+
+2. Ejecuta este comando y espera a que termine.
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Preparar-MadiGit.ps1
+   ```
+
+3. Haz doble clic en **MadiGit.lnk**, que aparecerá en esa misma carpeta. También puedes abrir `MadiGit-portable\MadiGit.exe`.
+
+La preparación se hace una vez y requiere conexión a Internet. El script descarga la base portátil de Gitnuro, compila los cambios de MadiGit y crea el acceso directo. El paquete incluye Java y funciona sin instalar herramientas de desarrollo. Las descargas de compilación se eliminan al terminar.
+
+Si prefieres tener el acceso directo en el escritorio, haz clic derecho en `MadiGit.exe` y elige **Mostrar más opciones → Enviar a → Escritorio (crear acceso directo)**.
+
+## Gitnuro (proyecto original)
+
+[![Gitnuro release](https://img.shields.io/github/v/release/JetpackDuba/Gitnuro?color=blue&label=Gitnuro)](https://github.com/JetpackDuba/Gitnuro/releases/latest)
 
 ![Icon](res/img/cover.png)
 
@@ -9,7 +32,7 @@ MadiGit is a GPL-3.0 fork of [Gitnuro](https://github.com/JetpackDuba/Gitnuro), 
 The main goal of Gitnuro is to provide a multiplatform open source Git client without any kind of constraint to how you
 can use it nor relying on web technologies.
 
-## Download/Install
+### Download/Install Gitnuro
 
 Linux:
 
