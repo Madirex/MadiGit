@@ -338,9 +338,9 @@ fun TabsRow(
                         InstantTooltip(path ?: name) {
                             Tab(
                                 modifier = Modifier.alpha(if (dragging == id) .5f else 1f),
-                                title = if (image != null) style.name else style.title(name ?: defaultTabName),
+                                title = style.title(name ?: defaultTabName, image != null),
                                 image = image,
-                                compact = style.name.isBlank() && (image != null || style.icon.isNotBlank()),
+                                compact = style.iconOnly && (image != null || style.icon.isNotBlank()),
                                 isSelected = currentTab == tab,
                                 onClick = {
                                     if (ctrl) selected = if (id in selected) selected - id else selected + id
@@ -390,10 +390,10 @@ fun TabsRow(
     editor?.let { edit ->
         TabEditor(edit.mode, layout.style(edit.key), layout.groups[edit.key],
             onDismiss = { editor = null },
-            save = { name, icon, image, color ->
+            save = { name, icon, image, color, iconOnly ->
                 val group = TabGroup(name, layout.groups[edit.key]?.order ?: 0, icon, image, color)
                 applyLayout(when (edit.mode) {
-                    Edit.TAB -> layout.customize(edit.key, name, icon, image)
+                    Edit.TAB -> layout.customize(edit.key, name, icon, image, iconOnly)
                     Edit.CREATE -> layout.createGroup(edit.selection, group)
                     Edit.GROUP -> layout.updateGroup(edit.key, group)
                 })
@@ -434,11 +434,12 @@ private fun openWindowsEmojiPicker(): Boolean = runCatching {
 
 @Composable
 private fun TabEditor(
-    mode: Edit, style: TabStyle, group: TabGroup?, onDismiss: () -> Unit, save: (String, String, String?, Int) -> Unit,
+    mode: Edit, style: TabStyle, group: TabGroup?, onDismiss: () -> Unit, save: (String, String, String?, Int, Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf(if (mode == Edit.TAB) style.name else group?.name.orEmpty()) }
     var icon by remember { mutableStateOf(if (mode == Edit.TAB) style.icon else group?.icon.orEmpty()) }
     var image by remember { mutableStateOf(if (mode == Edit.TAB) style.image else group?.image) }
+    var iconOnly by remember { mutableStateOf(style.iconOnly) }
     var hex by remember { mutableStateOf("%06X".format(group?.color ?: DEFAULT_GROUP_COLOR)) }
     val color = hex.takeIf { it.length == 6 }?.toIntOrNull(16)
     var failed by remember { mutableStateOf(false) }
@@ -457,6 +458,7 @@ private fun TabEditor(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, singleLine = true,
+                    enabled = mode != Edit.TAB || !iconOnly || (icon.isBlank() && image == null),
                     label = { Text(if (mode == Edit.TAB) "Custom name (optional)" else "Group name") })
                 if (mode != Edit.TAB) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -537,13 +539,24 @@ private fun TabEditor(
                     } else null,
                 )
                 if (pickerFailed) Text("Press Win + . to choose an emoji.", style = MaterialTheme.typography.caption)
-                Text(if (mode == Edit.TAB) "Leave the name blank for just the icon. Clear both to restore the repository name."
-                    else "Use a name, an icon, or both.", style = MaterialTheme.typography.caption)
+                if (mode == Edit.TAB) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = iconOnly && (icon.isNotBlank() || image != null),
+                            onCheckedChange = { iconOnly = it },
+                            enabled = icon.isNotBlank() || image != null,
+                        )
+                        Text("Show icon only")
+                    }
+                    Text("Leave the custom name blank to use the repository name.", style = MaterialTheme.typography.caption)
+                } else {
+                    Text("Use a name, an icon, or both.", style = MaterialTheme.typography.caption)
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { save(name.trim(), icon.trim(), image, color ?: DEFAULT_GROUP_COLOR) },
+                onClick = { save(name.trim(), icon.trim(), image, color ?: DEFAULT_GROUP_COLOR, iconOnly) },
                 enabled = !loading && color != null && (mode == Edit.TAB || name.isNotBlank() || icon.isNotBlank() || image != null),
             ) {
                 Text("Save")

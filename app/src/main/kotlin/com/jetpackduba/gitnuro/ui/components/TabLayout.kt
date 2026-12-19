@@ -6,8 +6,19 @@ import java.nio.file.StandardCopyOption
 import java.util.Properties
 import java.util.UUID
 
-internal data class TabStyle(val name: String = "", val icon: String = "", val group: String? = null, val image: String? = null) {
-    fun title(default: String) = listOf(icon, name).filter { it.isNotBlank() }.joinToString(" ").ifBlank { default }
+internal data class TabStyle(
+    val name: String = "",
+    val icon: String = "",
+    val group: String? = null,
+    val image: String? = null,
+    val iconOnly: Boolean = false,
+) {
+    fun title(default: String, imageAvailable: Boolean = image != null): String {
+        val visibleIcon = if (imageAvailable) "" else icon
+        val hideName = iconOnly && (imageAvailable || visibleIcon.isNotBlank())
+        val visibleName = if (hideName) "" else name.ifBlank { default }
+        return listOf(visibleIcon, visibleName).filter { it.isNotBlank() }.joinToString(" ")
+    }
 }
 
 internal const val UNGROUPED = "ungrouped"
@@ -40,8 +51,11 @@ internal data class TabLayout(
         return copy(styles = if (style == TabStyle()) updated else updated + (id to style))
     }
 
-    fun customize(id: String, name: String, icon: String, image: String? = null) =
-        copy(styles = styles + (id to style(id).copy(name = name.trim(), icon = if (image == null) icon.trim() else "", image = image)))
+    fun customize(id: String, name: String, icon: String, image: String? = null, iconOnly: Boolean = false) =
+        copy(styles = styles + (id to style(id).copy(
+            name = name.trim(), icon = if (image == null) icon.trim() else "", image = image,
+            iconOnly = iconOnly && (image != null || icon.isNotBlank()),
+        )))
 
     fun createGroup(ids: Set<String>, name: String) = createGroup(ids, TabGroup(name))
 
@@ -89,6 +103,7 @@ internal data class TabLayout(
             origins[id]?.let { props["origin.$id"] = it }
             props["name.$id"] = style.name
             props["icon.$id"] = style.icon
+            props["iconOnly.$id"] = style.iconOnly.toString()
             style.image?.let { props["image.$id"] = it }
             style.group?.let { props["member.$id"] = it }
         }
@@ -118,7 +133,7 @@ internal data class TabLayout(
             return TabLayout(
                 keys("name.").associateWith {
                     TabStyle(props.getProperty("name.$it"), props.getProperty("icon.$it", ""), props.getProperty("member.$it"),
-                        props.getProperty("image.$it"))
+                        props.getProperty("image.$it"), props.getProperty("iconOnly.$it")?.toBoolean() ?: false)
                 },
                 keys("group.").associateWith {
                     TabGroup(

@@ -75,7 +75,13 @@ class TabLayoutTest {
         layout.save(file)
         val restored = TabLayout.load(file)
         assertEquals(layout, restored)
-        assertEquals("🥕", restored.style("salud").title("salud"))
+        assertEquals("🥕 salud", restored.style("salud").title("salud"))
+        val iconOnly = restored.customize("salud", "", "🥕", iconOnly = true)
+        iconOnly.save(file)
+        assertEquals("🥕", TabLayout.load(file).style("salud").title("salud"))
+        assertEquals("salud", restored.customize("salud", "", "", image = "image").style("salud").title("salud"))
+        assertEquals("", restored.customize("salud", "", "", image = "image", iconOnly = true).style("salud").title("salud"))
+        assertEquals("salud", restored.customize("salud", "", "", image = "image", iconOnly = true).style("salud").title("salud", imageAvailable = false))
         assertEquals("salud", restored.customize("salud", "", "").style("salud").title("salud"))
     }
 }
