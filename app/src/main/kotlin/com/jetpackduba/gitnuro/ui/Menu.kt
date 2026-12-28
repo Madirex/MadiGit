@@ -6,6 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.AlertDialog
+import androidx.compose.material.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import com.jetpackduba.gitnuro.domain.GitHistory
+import kotlinx.coroutines.launch
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
@@ -83,6 +91,7 @@ fun Menu(
             onClick = { onShowOpenPopupChange(true) },
         )
 
+        HistoryButtons(viewModel)
         Spacer(modifier = Modifier.weight(1f))
 
         val pullTooltip = if (!hasRemotes) {
@@ -306,6 +315,49 @@ fun Menu(
                 searchFocusRequester.requestFocus()
             }
         }
+    }
+}
+
+@Composable
+private fun HistoryButtons(viewModel: RepositoryOpenViewModel) {
+    val history = remember(viewModel) { GitHistory.forTab(viewModel.completedTasks) }
+    val action by history.action.collectAsState()
+    val scope = rememberCoroutineScope()
+    var busy by remember(history) { mutableStateOf(false) }
+    var error by remember(history) { mutableStateOf<String?>(null) }
+
+    for (redo in listOf(false, true)) {
+        val title = if (redo) "Redo" else "Undo"
+        val selected = action?.takeIf { it.redo == redo }
+        MenuButton(
+            title = title,
+            enabled = selected != null && !busy,
+            icon = rememberVectorPainter(if (redo) Icons.AutoMirrored.Filled.Redo else Icons.AutoMirrored.Filled.Undo),
+            keybinding = null,
+            tooltip = if (selected == null) "Nothing to ${title.lowercase()}" else "$title ${selected.description}",
+        ) {
+            if (selected != null && !busy) {
+                busy = true
+                scope.launch {
+                    try {
+                        history.apply(selected)
+                    } catch (e: Exception) {
+                        error = e.message ?: "Could not $title"
+                    } finally {
+                        viewModel.refreshAll()
+                        busy = false
+                    }
+                }
+            }
+        }
+    }
+    error?.let { message ->
+        AlertDialog(
+            onDismissRequest = { error = null },
+            title = { Text("Undo / Redo") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } },
+        )
     }
 }
 

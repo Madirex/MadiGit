@@ -1,6 +1,7 @@
 package com.jetpackduba.gitnuro.domain.usecases
 
 import com.jetpackduba.gitnuro.domain.UseCaseExecutor
+import com.jetpackduba.gitnuro.domain.GitHistory
 import com.jetpackduba.gitnuro.domain.interfaces.IResetToCommitGitAction
 import com.jetpackduba.gitnuro.domain.models.Commit
 import com.jetpackduba.gitnuro.domain.models.TaskType
@@ -15,7 +16,9 @@ class ResetBranchUseCase @Inject constructor(
             taskType = TaskType.ResetToCommit,
             dataToRefresh = arrayOf(DataToRefresh.ALL),
         ) { repositoryPath ->
-            resetToCommitGitAction(repositoryPath, revCommit, resetType = resetType)
+            useCaseExecutor.history.record(repositoryPath, TaskType.ResetToCommit, GitHistory.Reset(revCommit.hash, resetType)) {
+                resetToCommitGitAction(repositoryPath, revCommit, resetType = resetType)
+            }
         }
     }
 }

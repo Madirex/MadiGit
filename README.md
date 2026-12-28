@@ -21,6 +21,18 @@ La preparación se hace una vez y requiere conexión a Internet. El script desca
 
 Si prefieres tener el acceso directo en el escritorio, haz clic derecho en `MadiGit.exe` y elige **Mostrar más opciones → Enviar a → Escritorio (crear acceso directo)**.
 
+## Deshacer y rehacer en MadiGit
+
+En la barra superior, pasa el ratón sobre **Undo** para ver qué acción se puede deshacer. Pulsa **Redo** para repetirla. Cada pestaña guarda una sola operación en memoria. Al cerrar la pestaña se pierde ese historial.
+
+- **Commit** y **Amend** recuperan la posición anterior de la rama y conservan los cambios en tus archivos.
+- **Reset** recupera la posición anterior y los cambios preparados. Para un reset duro y para los descartes, MadiGit guarda también el contenido de los archivos afectados.
+- Puedes recuperar ramas locales eliminadas, deshacer la creación de una rama, volver de un checkout y restaurar la configuración de un remoto eliminado. También se admiten rebase simple, cherry-pick y revert completados sin conflictos.
+
+Si han cambiado los archivos que habría que sobrescribir, MadiGit bloquea la restauración. Las copias de archivos admiten hasta 32 MiB en total por estado y 10 000 rutas de archivos normales. Si no puede guardar el estado, la operación de Git sigue adelante sin opción de deshacer.
+
+**Un push no se deshace.** Para revertir un commit publicado, usa **Revert Commit**. MadiGit comprueba las referencias remotas disponibles en tu equipo.
+
 ## Gitnuro (proyecto original)
 
 [![Gitnuro release](https://img.shields.io/github/v/release/JetpackDuba/Gitnuro?color=blue&label=Gitnuro)](https://github.com/JetpackDuba/Gitnuro/releases/latest)

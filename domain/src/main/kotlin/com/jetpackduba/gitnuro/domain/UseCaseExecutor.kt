@@ -22,6 +22,8 @@ class UseCaseExecutor @Inject constructor(
     private val refreshDataUseCase: Provider<RefreshDataUseCase>,
     private val scope: TabCoroutineScope,
 ) {
+    val history get() = GitHistory.forTab(repositoryStateRepository.completedTasks)
+
     suspend fun <T> execute(
         dataToRefresh: Array<DataToRefresh> = emptyArray(),
         refreshEvenIfFailed: Boolean = false,
@@ -72,12 +74,21 @@ class UseCaseExecutor @Inject constructor(
         }
     }
 
+    // Keep the five-argument entry point used by the portable 2.2.0 commit dialog.
     fun <T> executeLaunchAsync(
         taskType: TaskType,
         dataToRefresh: Array<DataToRefresh>,
         refreshEvenIfFailed: Boolean = false,
         isForegroundTask: Boolean = true,
-        includeErrorHandling: Boolean = true,
+        block: suspend EitherContext<AppError>.(String) -> Either<T, AppError>,
+    ) = executeLaunchAsync(taskType, dataToRefresh, refreshEvenIfFailed, isForegroundTask, true, block)
+
+    fun <T> executeLaunchAsync(
+        taskType: TaskType,
+        dataToRefresh: Array<DataToRefresh>,
+        refreshEvenIfFailed: Boolean = false,
+        isForegroundTask: Boolean = true,
+        includeErrorHandling: Boolean,
         block: suspend EitherContext<AppError>.(String) -> Either<T, AppError>,
     ): Deferred<Either<T, AppError>> {
         return repositoryStateRepository.runOperationInTabScopeAsync(taskType, scope, isForegroundTask) {
@@ -107,8 +118,9 @@ class UseCaseExecutor @Inject constructor(
         return executeTask(
             dataToRefresh = dataToRefresh,
             refreshEvenIfFailed,
-            block
-        ).apply {
+        ) { path ->
+            history.record(path, taskType) { block(path) }
+        }.apply {
             when (this) {
                 is Either.Err -> repositoryStateRepository.addCompletedTaskFailed(
                     taskType,

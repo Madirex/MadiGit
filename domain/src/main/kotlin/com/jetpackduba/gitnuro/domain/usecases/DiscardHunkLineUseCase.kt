@@ -1,6 +1,7 @@
 package com.jetpackduba.gitnuro.domain.usecases
 
 import com.jetpackduba.gitnuro.domain.UseCaseExecutor
+import com.jetpackduba.gitnuro.domain.extensions.filePath
 import com.jetpackduba.gitnuro.domain.interfaces.IDiscardUnstagedHunkLineGitAction
 import com.jetpackduba.gitnuro.domain.models.Hunk
 import com.jetpackduba.gitnuro.domain.models.Line
@@ -14,7 +15,7 @@ class DiscardHunkLineUseCase @Inject constructor(
 ) {
     operator fun invoke(diffEntry: DiffEntry, hunk: Hunk, line: Line) {
         useCaseExecutor.executeLaunch(
-            taskType = TaskType.Unspecified,
+            taskType = TaskType.DiscardFile(listOf(diffEntry.filePath)),
             dataToRefresh = arrayOf(DataToRefresh.STATUS),
         ) { repositoryPath ->
             discardUnstagedHunkLineGitAction(repositoryPath, diffEntry, hunk, line)

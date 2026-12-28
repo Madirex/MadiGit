@@ -13,7 +13,7 @@ class ResetHunkUseCase @Inject constructor(
 ) {
     operator fun invoke(diffEntry: DiffEntry, hunk: Hunk) {
         useCaseExecutor.executeLaunch(
-            taskType = TaskType.Unspecified,
+            taskType = TaskType.DiscardFile(listOf(diffEntry.oldPath)),
             dataToRefresh = arrayOf(DataToRefresh.STATUS),
         ) { repositoryPath ->
             resetHunkGitAction(repositoryPath, diffEntry, hunk)

@@ -65,7 +65,20 @@ try {
     $appFile = Join-Path $work 'App.kt'
     [IO.File]::WriteAllText($appFile, $app, $utf8)
 
-    $sources = @($appFile, $welcomeFile) + @(
+    $domain = Join-Path $PSScriptRoot 'domain/src/main/kotlin/com/jetpackduba/gitnuro/domain'
+    $historySources = @(
+        'GitHistory.kt'
+        'GitSnapshot.kt'
+        'UseCaseExecutor.kt'
+        'usecases/OpenRepositoryUseCase.kt'
+        'usecases/ResetBranchUseCase.kt'
+        'usecases/DiscardEntriesUseCase.kt'
+        'usecases/DeleteFileUseCase.kt'
+        'usecases/DiscardHunkLineUseCase.kt'
+        'usecases/ResetHunkUseCase.kt'
+    ).ForEach({ Join-Path $domain $_ })
+    $sources = @($appFile, $welcomeFile) + $historySources + @(
+        'ui/Menu.kt'
         'ui/components/RepositoriesTabPanel.kt'
         'ui/components/TabLayout.kt'
         'ui/components/TabImage.kt'

@@ -1,6 +1,7 @@
 package com.jetpackduba.gitnuro.domain.usecases
 
 import com.jetpackduba.gitnuro.domain.errors.Either
+import com.jetpackduba.gitnuro.domain.GitHistory
 import com.jetpackduba.gitnuro.domain.errors.okOrNull
 import com.jetpackduba.gitnuro.domain.interfaces.IOpenRepositoryGitAction
 import com.jetpackduba.gitnuro.domain.models.RepositorySelectionState
@@ -21,6 +22,7 @@ class OpenRepositoryUseCase @Inject constructor(
     private val addRecentRepositoryUseCase: AddRecentRepositoryUseCase,
 ) {
     suspend operator fun invoke(directory: String) {
+        GitHistory.forTab(repositoryStateRepository.completedTasks).clear()
         val repositoryPathResult = openRepositoryGitAction(directory)
 
         when (repositoryPathResult) {
