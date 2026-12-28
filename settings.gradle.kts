@@ -13,6 +13,9 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         google()
+        maven("https://packages.jetbrains.team/maven/p/ij/intellij-dependencies") {
+            content { includeGroup("org.jetbrains.jediterm") }
+        }
         maven { url = uri("https://maven.pkg.jetbrains.space/public/p/compose/dev") }
         maven { url = uri("https://repo.eclipse.org/content/groups/releases/") }
     }

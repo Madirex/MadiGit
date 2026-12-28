@@ -28,6 +28,23 @@ try {
     Expand-Archive -LiteralPath $base -DestinationPath $bundle
     $appDir = Join-Path $bundle 'app'
 
+    Write-Host 'Preparando la terminal integrada...'
+    $terminalLibraries = [ordered]@{
+        'https://packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/jediterm/jediterm-ui/3.76/jediterm-ui-3.76.jar' = 'C0FF581B985A431F0F66BBAA34CBEEE89084B5533E4FDD3D3615A3B390B3C52F'
+        'https://packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/jediterm/jediterm-core/3.76/jediterm-core-3.76.jar' = '3808FFF4FCAF53CB57C411726F52605EF8E3FCF26B40B2902752A722EE178A0B'
+        'https://repo.maven.apache.org/maven2/org/jetbrains/pty4j/pty4j/0.14.0/pty4j-0.14.0.jar' = '4190D2A6AFBFAF80B538FB5DFF3978B541C344C07398ED317BB7C87E6D8A6745'
+        'https://repo.maven.apache.org/maven2/net/java/dev/jna/jna-platform/5.19.1/jna-platform-5.19.1.jar' = '3B3864F5B449E9C3C24B16861524B622B086563F44E0CD8384C8EFC5A6052F82'
+    }
+    $terminalClasspath = foreach ($url in $terminalLibraries.Keys) {
+        $name = [IO.Path]::GetFileName($url)
+        $target = Join-Path $appDir $name
+        Download-ArchiveFile $url $target
+        if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $terminalLibraries[$url]) {
+            throw "La biblioteca $name no coincide con su SHA-256."
+        }
+        'app.classpath=$APPDIR\' + $name
+    }
+
     Write-Host 'Descargando el compilador de Kotlin y un JDK temporal...'
     $jdk = Join-Path $work 'jdk.zip'
     Download-ArchiveFile 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.1%2B8/OpenJDK25U-jdk_x64_windows_hotspot_25.0.1_8.zip' $jdk
@@ -79,6 +96,8 @@ try {
     ).ForEach({ Join-Path $domain $_ })
     $sources = @($appFile, $welcomeFile) + $historySources + @(
         'ui/Menu.kt'
+        'terminal/TabTerminal.kt'
+        'terminal/TerminalPanel.kt'
         'ui/components/RepositoriesTabPanel.kt'
         'ui/components/TabLayout.kt'
         'ui/components/TabImage.kt'
@@ -96,7 +115,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar MadiGit.' }
 
     $cfg = [IO.File]::ReadAllText((Join-Path $appDir 'Gitnuro.cfg'))
-    $cfg = $cfg.Replace('[Application]', "[Application]`r`n" + 'app.classpath=$APPDIR\madigit.jar')
+    $entries = @('[Application]', 'app.classpath=$APPDIR\madigit.jar') + $terminalClasspath
+    $cfg = $cfg.Replace('[Application]', ($entries -join "`r`n"))
     [IO.File]::WriteAllText((Join-Path $appDir 'MadiGit.cfg'), $cfg, $utf8)
     Rename-Item -LiteralPath (Join-Path $bundle 'Gitnuro.exe') -NewName 'MadiGit.exe'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination $bundle

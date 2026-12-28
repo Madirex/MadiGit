@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.jetpackduba.gitnuro.domain.GitHistory
+import com.jetpackduba.gitnuro.LocalTab
 import kotlinx.coroutines.launch
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
@@ -205,12 +206,13 @@ fun Menu(
 
         Spacer(modifier = Modifier.weight(1f))
 
+        val tab = LocalTab.current
         MenuButton(
             modifier = Modifier.padding(end = 4.dp),
             title = stringResource(Res.string.menu_terminal),
             icon = painterResource(Res.drawable.terminal),
-            onClick = { viewModel.openTerminal() },
-            tooltip = stringResource(Res.string.menu_terminal_tooltip),
+            onClick = { tab.tabPath?.let { tab.terminal.toggle(it, viewModel::openTerminal) } },
+            tooltip = "Show or hide integrated terminal",
             keybinding = null,
         )
 

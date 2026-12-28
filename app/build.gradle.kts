@@ -51,6 +51,9 @@ dependencies {
     implementation(project(":common"))
     implementation(project(":data"))
     implementation(project(":domain"))
+    implementation("org.jetbrains.jediterm:jediterm-core:3.76")
+    implementation("org.jetbrains.jediterm:jediterm-ui:3.76")
+    implementation("org.jetbrains.pty4j:pty4j:0.14.0")
 
     val composeDependency = when {
         currentOs() == OS.LINUX && isLinuxAarch64 -> libs.compose.desktop.linux.arm64

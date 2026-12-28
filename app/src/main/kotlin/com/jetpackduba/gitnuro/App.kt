@@ -24,6 +24,7 @@ import androidx.compose.ui.window.rememberWindowState
 import androidx.navigation3.runtime.NavKey
 import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.logo
+import com.jetpackduba.gitnuro.terminal.TerminalPanel
 import com.jetpackduba.gitnuro.avatarproviders.GravatarAvatarProvider
 import com.jetpackduba.gitnuro.avatarproviders.NoneAvatarProvider
 import com.jetpackduba.gitnuro.common.AppConstants
@@ -221,6 +222,7 @@ class App @Inject constructor(
             Window(
                 title = "${System.getenv("title") ?: AppConstants.APP_NAME} - $currentTabName",
                 onCloseRequest = {
+                    appViewModel.tabs.value.forEach { it.data.terminal.close() }
                     tempFilesManager.clearAll()
                     this@application.exitApplication()
                 },
@@ -424,12 +426,13 @@ class App @Inject constructor(
 
 @Composable
 private fun TabContent(viewModel: RepositoryTabViewModel) {
-    Box(
+    Column(
         modifier = Modifier
             .background(MaterialTheme.colors.background)
             .fillMaxSize(),
     ) {
-        AppTab(viewModel)
+        Box(Modifier.weight(1f).fillMaxWidth()) { AppTab(viewModel) }
+        key(viewModel) { TerminalPanel(viewModel.terminal) }
     }
 }
 

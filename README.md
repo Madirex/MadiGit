@@ -21,6 +21,19 @@ La preparación se hace una vez y requiere conexión a Internet. El script desca
 
 Si prefieres tener el acceso directo en el escritorio, haz clic derecho en `MadiGit.exe` y elige **Mostrar más opciones → Enviar a → Escritorio (crear acceso directo)**.
 
+## Terminal integrada
+
+Pulsa **Terminal** en la barra superior para abrir una sesión en la carpeta del repositorio. Cada pestaña conserva su propia sesión.
+
+En Windows se abre PowerShell dentro de MadiGit. Las compilaciones para Linux y macOS usan la shell indicada en `$SHELL` (por ejemplo, Bash o Zsh) o `/bin/sh` si no está disponible. El paquete portátil de la sección anterior es exclusivo de Windows.
+
+- Arrastra el borde superior del panel para ajustar su altura.
+- Pulsa **Terminal** otra vez o la flecha hacia abajo para ocultar el panel sin detener los comandos.
+- La **X** termina la sesión. Si escribes `exit`, puedes iniciarla de nuevo con la flecha circular.
+- El icono de abrir en otra ventana sigue disponible para usar la terminal externa configurada en los ajustes.
+
+Los comandos de Git que escribas en la terminal quedan fuera del historial de **Undo** y **Redo**.
+
 ## Deshacer y rehacer en MadiGit
 
 En la barra superior, pasa el ratón sobre **Undo** para ver qué acción se puede deshacer. Pulsa **Redo** para repetirla. Cada pestaña guarda una sola operación en memoria. Al cerrar la pestaña se pierde ese historial.

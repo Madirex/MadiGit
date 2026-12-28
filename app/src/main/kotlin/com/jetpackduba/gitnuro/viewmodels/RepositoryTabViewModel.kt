@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.io.File
 import java.nio.file.Path
+import com.jetpackduba.gitnuro.terminal.TabTerminal
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val MIN_TIME_AFTER_GIT_OPERATION = 2000L
@@ -154,6 +155,8 @@ class RepositoryTabViewModel @AssistedInject constructor(
     val repositorySelectionState: StateFlow<RepositorySelectionState> =
         repositoryDataRepository.repositorySelectionState
 
+    internal val terminal = TabTerminal(tabScope)
+
 
     val repositoryPath = repositoryDataRepository
         .repositorySelectionState
@@ -206,6 +209,7 @@ class RepositoryTabViewModel @AssistedInject constructor(
     }
 
     fun openRepository(directory: String) {
+        terminal.close()
         viewModelScope.launch {
             printLog(TAG, "Trying to open repository ${directory}")
 
@@ -243,6 +247,7 @@ class RepositoryTabViewModel @AssistedInject constructor(
     }
 
     override fun dispose() {
+        terminal.close()
         fileChangesWatcher.close()
         tabScope.cancel()
         repositoryDataRepository.clearAll()
