@@ -36,34 +36,42 @@ internal fun TerminalPanel(terminal: TabTerminal) {
     if (!terminal.visible) return
     val density = LocalDensity.current
     val widget = terminal.widget
+    val light = MaterialTheme.colors.isLight
+    val surface = Color(terminalBackground(light) or 0xFF000000.toInt())
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val limit = maxHeight * 0.75f
         val minimum = minOf(132.dp, limit)
-        Column(Modifier.fillMaxWidth().height(terminal.height.coerceIn(minimum, limit)).background(Color(0xFF1C222D))) {
+        Column(Modifier.fillMaxWidth().height(terminal.height.coerceIn(minimum, limit)).background(surface)) {
             Box(
                 Modifier.fillMaxWidth().height(5.dp)
-                    .background(Color(0xFF303A49))
+                    .background(if (light) Color(0xFFD8DFE9) else Color(0xFF303A49))
                     .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.N_RESIZE_CURSOR)))
                     .draggable(rememberDraggableState { delta ->
                         val height = terminal.height.coerceIn(minimum, limit)
                         terminal.height = (height - with(density) { delta.toDp() }).coerceIn(minimum, limit)
                     }, Orientation.Vertical)
             )
-            Row(Modifier.fillMaxWidth().height(38.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Terminal, null, Modifier.size(19.dp), tint = Color(0xFF72CFFF))
+            Row(
+                Modifier.fillMaxWidth().height(38.dp)
+                    .background(if (light) Color(0xFFF2F5FA) else Color(0xFF1C222D))
+                    .padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Default.Terminal, null, Modifier.size(19.dp),
+                    tint = if (light) Color(0xFF0067A6) else Color(0xFF72CFFF))
                 Spacer(Modifier.width(8.dp))
-                Text(widget?.ttyConnector?.name ?: "Terminal", color = Color(0xFFF0F4FA),
+                Text(widget?.ttyConnector?.name ?: "Terminal", color = if (light) Color(0xFF202938) else Color(0xFFF0F4FA),
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 if (widget != null && terminal.status == null) {
                     Spacer(Modifier.width(9.dp))
-                    Box(Modifier.size(6.dp).background(Color(0xFF63D8A9), CircleShape))
+                    Box(Modifier.size(6.dp).background(if (light) Color(0xFF158353) else Color(0xFF63D8A9), CircleShape))
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(
                     terminal.status ?: if (widget == null) "Starting…" else "",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.caption,
-                    color = Color(0xFFBAC9DB),
+                    color = if (light) Color(0xFF48586B) else Color(0xFFBAC9DB),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -78,9 +86,11 @@ internal fun TerminalPanel(terminal: TabTerminal) {
                 SwingPanel(
                     modifier = Modifier.fillMaxSize(),
                     factory = {
+                        widget.applyTheme(light)
                         SwingUtilities.invokeLater { widget.requestFocusInWindow() }
                         widget
                     },
+                    update = { it.applyTheme(light) },
                 )
             }
         }
@@ -91,7 +101,8 @@ internal fun TerminalPanel(terminal: TabTerminal) {
 private fun PanelButton(label: String, icon: ImageVector, action: () -> Unit) {
     InstantTooltip(text = label) {
         IconButton(onClick = action, modifier = Modifier.size(34.dp)) {
-            Icon(icon, label, Modifier.size(19.dp), tint = Color(0xFFDCE6F5))
+            Icon(icon, label, Modifier.size(19.dp),
+                tint = if (MaterialTheme.colors.isLight) Color(0xFF364457) else Color(0xFFDCE6F5))
         }
     }
 }

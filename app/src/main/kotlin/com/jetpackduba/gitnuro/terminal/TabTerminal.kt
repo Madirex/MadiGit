@@ -8,7 +8,7 @@ import com.jediterm.core.util.TermSize
 import com.jediterm.terminal.ProcessTtyConnector
 import com.jetpackduba.gitnuro.domain.AppFilesManager
 import java.security.MessageDigest
-import com.jediterm.terminal.ui.JediTermWidget
+import com.jediterm.terminal.model.TerminalApplicationTitleListener
 import com.pty4j.PtyProcess
 import com.pty4j.PtyProcessBuilder
 import com.pty4j.WinSize
@@ -36,6 +36,8 @@ internal class RepositoryShell(private val pty: PtyProcess, private val title: S
     }
 
     companion object {
+        const val READY_TITLE = "MadiGit PowerShell"
+
         fun start(repository: String): RepositoryShell {
             val root = Git.open(File(repository)).use { it.repository.workTree }
             val windows = File.separatorChar == '\\'
@@ -44,7 +46,8 @@ internal class RepositoryShell(private val pty: PtyProcess, private val title: S
                 arrayOf(
                     File(system, "System32/WindowsPowerShell/v1.0/powershell.exe").path,
                     "-NoLogo", "-NoExit", "-Command",
-                    "[Console]::BackgroundColor='Black'; [Console]::ForegroundColor='Gray'; Clear-Host"
+                    "[Console]::BackgroundColor='Black'; [Console]::ForegroundColor='Gray'; " +
+                        "Clear-Host; [Console]::Title='$READY_TITLE'"
                 )
             } else {
                 val shell = System.getenv("SHELL")?.takeIf { File(it).isAbsolute && File(it).canExecute() }
@@ -74,7 +77,7 @@ internal class TabTerminal(
     var height by mutableStateOf(268.dp)
     var visible by mutableStateOf(false)
         private set
-    var widget by mutableStateOf<JediTermWidget?>(null)
+    var widget by mutableStateOf<TerminalWidget?>(null)
         private set
     var status by mutableStateOf<String?>(null)
         private set
@@ -134,13 +137,30 @@ internal class TabTerminal(
         val path = directory
         session = scope.launch(Dispatchers.Swing) {
             var shell: RepositoryShell? = null
-            var terminal: JediTermWidget? = null
+            var terminal: TerminalWidget? = null
             try {
                 withContext(Dispatchers.IO) { shell = RepositoryShell.start(path) }
                 val connector = checkNotNull(shell)
                 terminal = TerminalWidget()
                 terminal.ttyConnector = connector
-                terminal.start()
+                // ConPTY can send a light buffer before the PowerShell startup command runs.
+                // Let JediTerm consume the clear and color changes before mounting the panel.
+                if (File.separatorChar == '\\') {
+                    val ready = CompletableDeferred<Unit>()
+                    val listener = TerminalApplicationTitleListener { title ->
+                        if (title == RepositoryShell.READY_TITLE) ready.complete(Unit)
+                    }
+                    terminal.terminal.addApplicationTitleListener(listener)
+                    try {
+                        terminal.start()
+                        // A profile may ask for input or override the title.
+                        withTimeoutOrNull(5000) { ready.await() }
+                    } finally {
+                        terminal.terminal.removeApplicationTitleListener(listener)
+                    }
+                } else {
+                    terminal.start()
+                }
                 widget = terminal
                 while (connector.process.isAlive) delay(400)
                 status = "Exited (${connector.process.exitValue()})"
