@@ -207,6 +207,10 @@ fun Menu(
         Spacer(modifier = Modifier.weight(1f))
 
         val tab = LocalTab.current
+        val terminalPath = tab.tabPath
+        LaunchedEffect(tab, terminalPath, viewModel) {
+            terminalPath?.let { tab.terminal.restore(it, viewModel::openTerminal) }
+        }
         MenuButton(
             modifier = Modifier.padding(end = 4.dp),
             title = stringResource(Res.string.menu_terminal),

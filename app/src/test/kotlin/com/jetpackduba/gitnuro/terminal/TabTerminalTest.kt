@@ -16,7 +16,7 @@ class TabTerminalTest {
         val path = Git.init().setDirectory(root).setInitialBranch("terminal-test").call().use {
             it.repository.directory.absolutePath
         }
-        val terminal = TabTerminal(this)
+        val terminal = TabTerminal(this, File(temp, "settings"))
         try {
             withContext(Dispatchers.Swing) { terminal.toggle(path) { error("External terminal opened") } }
             withTimeout(15000) {
@@ -55,6 +55,32 @@ class TabTerminalTest {
             assertFalse(terminal.visible)
         } finally {
             withContext(Dispatchers.Swing) { terminal.close() }
+        }
+    }
+
+    @Test
+    fun restoresVisibilityAfterShutdownButNotAfterClosingOrHiding(@TempDir temp: File) = runBlocking {
+        val settings = File(temp, "preferences")
+        val path = Git.init().setDirectory(File(temp, "first")).call().use { it.repository.directory.absolutePath }
+        withContext(Dispatchers.Swing) {
+            val terminal = TabTerminal(this, settings)
+            terminal.toggle(path) {}
+            terminal.dispose()
+            val restored = TabTerminal(this, settings)
+            restored.restore(path) {}
+            assertTrue(restored.visible)
+            restored.hide()
+            restored.dispose()
+            restored.restore(path) {}
+            assertFalse(restored.visible)
+            restored.toggle(path) {}
+            restored.dispose()
+            restored.restore(File(temp, "another").path) {}
+            assertFalse(restored.visible)
+            restored.restore(path) {}
+            restored.close()
+            restored.restore(path) {}
+            assertFalse(restored.visible)
         }
     }
 }

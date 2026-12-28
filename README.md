@@ -2,6 +2,10 @@
 
 ## MadiGit portátil para Windows x64
 
+Descarga el ZIP de la [última versión de MadiGit](https://github.com/Madirex/MadiGit/releases/latest), extrae la carpeta completa y abre **MadiGit.exe**. El paquete incluye Java. Para crear un acceso directo, haz clic derecho en el ejecutable y selecciona **Mostrar más opciones → Enviar a → Escritorio (crear acceso directo)**.
+
+### Preparar el portátil desde el código fuente
+
 1. Abre PowerShell en la carpeta donde quieras guardar MadiGit. Clona el repositorio y entra en él.
 
    ```powershell
@@ -19,7 +23,9 @@
 
 La preparación se hace una vez y requiere conexión a Internet. El script descarga la base portátil de Gitnuro, compila los cambios de MadiGit y crea el acceso directo. El paquete incluye Java y funciona sin instalar herramientas de desarrollo. Las descargas de compilación se eliminan al terminar.
 
-Si prefieres tener el acceso directo en el escritorio, haz clic derecho en `MadiGit.exe` y elige **Mostrar más opciones → Enviar a → Escritorio (crear acceso directo)**.
+## Actualizaciones
+
+La barra inferior muestra la versión instalada de MadiGit. El aviso de actualización abre la release de **MadiGit** en GitHub. Si Gitnuro publica una versión superior a la última de MadiGit, aparece un icono de información junto a la versión. Púlsalo para comparar la instalación local y las dos versiones publicadas.
 
 ## Terminal integrada
 
@@ -31,6 +37,8 @@ En Windows se abre PowerShell dentro de MadiGit. Las compilaciones para Linux y 
 - Pulsa **Terminal** otra vez o la flecha hacia abajo para ocultar el panel sin detener los comandos.
 - La **X** termina la sesión. Si escribes `exit`, puedes iniciarla de nuevo con la flecha circular.
 - El icono de abrir en otra ventana sigue disponible para usar la terminal externa configurada en los ajustes.
+
+MadiGit recuerda por repositorio si el panel estaba visible. Al volver a abrir la pestaña se inicia una sesión nueva si el panel estaba abierto. Al salir de la aplicación terminan los procesos y se pierde la salida anterior.
 
 Los comandos de Git que escribas en la terminal quedan fuera del historial de **Undo** y **Redo**.
 

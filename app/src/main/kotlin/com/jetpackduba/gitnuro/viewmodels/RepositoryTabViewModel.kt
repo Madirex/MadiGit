@@ -209,7 +209,7 @@ class RepositoryTabViewModel @AssistedInject constructor(
     }
 
     fun openRepository(directory: String) {
-        terminal.close()
+        terminal.dispose()
         viewModelScope.launch {
             printLog(TAG, "Trying to open repository ${directory}")
 
@@ -247,7 +247,7 @@ class RepositoryTabViewModel @AssistedInject constructor(
     }
 
     override fun dispose() {
-        terminal.close()
+        terminal.dispose()
         fileChangesWatcher.close()
         tabScope.cancel()
         repositoryDataRepository.clearAll()

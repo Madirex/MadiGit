@@ -1,16 +1,24 @@
-<svg width="325" height="325" viewBox="0 0 325 325" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <g clip-path="url(#clip0_407_2)">
-        <rect width="325" height="325" rx="73" fill="#D3EFFF"/>
-        <rect x="150" width="26" height="325" fill="#4898F7"/>
-        <path d="M300 0L300.086 72.671C300.151 126.998 256.009 171.011 201.682 170.786L158.86 170.61" stroke="#FF8888"
-              stroke-width="24"/>
-        <path d="M25 0L24.9137 72.671C24.8492 126.998 68.9913 171.011 123.318 170.786L166.14 170.61" stroke="#FF8888"
-              stroke-width="24"/>
-        <circle cx="163" cy="163" r="68.5" fill="white" stroke="#2775D1" stroke-width="13"/>
-    </g>
-    <defs>
-        <clipPath id="clip0_407_2">
-            <rect width="325" height="325" rx="73" fill="white"/>
-        </clipPath>
-    </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#233653"/>
+      <stop offset="1" stop-color="#0B1022"/>
+    </linearGradient>
+    <linearGradient id="fork" x1="0" y1="0.2" x2="1" y2="0.65">
+      <stop stop-color="#5CF1D4"/>
+      <stop offset="0.52" stop-color="#45B9FF"/>
+      <stop offset="1" stop-color="#8881FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="500" height="500" rx="120" fill="url(#tile)" stroke="#374864" stroke-width="8"/>
+  <path d="M119 362V139l137 143 137-143v223" fill="none" stroke="url(#fork)" stroke-width="65" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 282v77" stroke="#45B9FF" stroke-width="38"/>
+  <circle cx="119" cy="362" r="51" fill="#5CF1D4"/>
+  <circle cx="393" cy="362" r="51" fill="#8881FF"/>
+  <circle cx="256" cy="364" r="51" fill="#DAF5FF"/>
+  <g fill="#111A2F">
+    <circle cx="119" cy="362" r="20"/>
+    <circle cx="393" cy="362" r="20"/>
+    <circle cx="256" cy="364" r="20"/>
+  </g>
 </svg>

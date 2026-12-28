@@ -20,8 +20,8 @@ function Download-ArchiveFile($Url, $Path) {
 try {
     Write-Host 'Descargando el runtime y las bibliotecas de la aplicación...'
     $base = Join-Path $work 'gitnuro.zip'
-    Download-ArchiveFile 'https://github.com/JetpackDuba/Gitnuro/releases/download/2.2.0/Gitnuro_Windows_Portable_2.2.0.zip' $base
-    if ((Get-FileHash -LiteralPath $base -Algorithm SHA256).Hash -ne '613FFC9759DF0AE71C0F31ABEF8C36F2DD3552D0F81DF387B3E0665234FC2291') {
+    Download-ArchiveFile 'https://github.com/JetpackDuba/Gitnuro/releases/download/2.3.0/Gitnuro_Windows_Portable_2.3.0.zip' $base
+    if ((Get-FileHash -LiteralPath $base -Algorithm SHA256).Hash -ne '61D22CB71DD2F3A70B8C5AA1880E5087CF1141C9358B87EB192B7DC99D35898C') {
         throw 'El ZIP de Gitnuro no coincide con su SHA-256.'
     }
     $bundle = Join-Path $work 'bundle'
@@ -94,10 +94,20 @@ try {
         'usecases/DiscardHunkLineUseCase.kt'
         'usecases/ResetHunkUseCase.kt'
     ).ForEach({ Join-Path $domain $_ })
-    $sources = @($appFile, $welcomeFile) + $historySources + @(
+    # This string is present on main but not in the 2.3.0 release resources.
+    $diffFile = Join-Path $work 'DiffPane.kt'
+    $diff = [IO.File]::ReadAllText((Join-Path $source 'ui/diff/DiffPane.kt'))
+    [IO.File]::WriteAllText($diffFile, $diff.Replace('stringResource(Res.string.diff_pane_no_changes)', '"No content changes to display"'), $utf8)
+    $constants = Join-Path $PSScriptRoot 'common/src/main/kotlin/com/jetpackduba/gitnuro/common/AppConstants.kt'
+    $sources = @($appFile, $welcomeFile, $diffFile, $constants) + $historySources + @(
+        'ui/diff/DiffImage.kt'
+        'ui/components/BottomInfoBar.kt'
+        'updates/Update.kt'
+        'updates/UpdatesRepository.kt'
         'ui/Menu.kt'
         'terminal/TabTerminal.kt'
         'terminal/TerminalPanel.kt'
+        'terminal/TerminalWidget.kt'
         'ui/components/RepositoriesTabPanel.kt'
         'ui/components/TabLayout.kt'
         'ui/components/TabImage.kt'
@@ -114,11 +124,25 @@ try {
     & $java -cp "$compiler/*;$appDir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler "-Xfriend-paths=$original" -no-stdlib -no-reflect -jvm-target 25 -cp $classpath "-Xplugin=$plugin" -d (Join-Path $appDir 'madigit.jar') @sources
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar MadiGit.' }
 
+    $bin = Split-Path -Parent $java
+    $drawable = Join-Path $work 'branding/composeResources/com.jetpackduba.gitnuro.app.generated.resources/drawable'
+    $null = New-Item -ItemType Directory -Path $drawable -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'icons/logo.svg') -Destination $drawable
+    & (Join-Path $bin 'jar.exe') --update --file (Join-Path $appDir 'madigit.jar') -C (Join-Path $work 'branding') composeResources
+    if ($LASTEXITCODE) { throw 'No se pudo incluir el logo de MadiGit.' }
+
+    $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'latest.json') -Raw | ConvertFrom-Json).appVersion
+    $output = Join-Path $work 'packaged'
     $cfg = [IO.File]::ReadAllText((Join-Path $appDir 'Gitnuro.cfg'))
+    $cfg = $cfg -replace '(?m)^java-options=-Djpackage\.app-version=[^\r\n]+', "java-options=-Djpackage.app-version=$version"
+    Remove-Item -LiteralPath (Join-Path $appDir 'Gitnuro.cfg')
+    & (Join-Path $bin 'jpackage.exe') --type app-image --name MadiGit --vendor Madirex --app-version $version --icon (Join-Path $PSScriptRoot 'icons/icon.ico') --dest $output --input $appDir --main-jar madigit.jar --main-class com.jetpackduba.gitnuro.MainKt --runtime-image (Join-Path $bundle 'runtime')
+    if ($LASTEXITCODE) { throw 'No se pudo empaquetar el ejecutable de MadiGit.' }
+    $bundle = Join-Path $output 'MadiGit'
+    $appDir = Join-Path $bundle 'app'
     $entries = @('[Application]', 'app.classpath=$APPDIR\madigit.jar') + $terminalClasspath
     $cfg = $cfg.Replace('[Application]', ($entries -join "`r`n"))
     [IO.File]::WriteAllText((Join-Path $appDir 'MadiGit.cfg'), $cfg, $utf8)
-    Rename-Item -LiteralPath (Join-Path $bundle 'Gitnuro.exe') -NewName 'MadiGit.exe'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination $bundle
     Move-Item -LiteralPath $bundle -Destination $Destination
 

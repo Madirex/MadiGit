@@ -6,7 +6,10 @@ on:
       - '**'
 
 jobs:
+  # These signing credentials, runners and release targets belong to upstream.
+  # MadiGit packages its Windows release with Preparar-MadiGit.ps1.
   build_linux_x86_64:
+    if: github.repository == 'JetpackDuba/Gitnuro'
     runs-on: [self-hosted, linux]
     steps:
       - uses: actions/checkout@v7
@@ -46,6 +49,7 @@ jobs:
           token: ${{ secrets.CUSTOM_GITHUB_TOKEN }}
 
   build_linux_aarch64:
+    if: github.repository == 'JetpackDuba/Gitnuro'
     runs-on: [self-hosted, linux]
     steps:
       - uses: actions/checkout@v7
@@ -83,6 +87,7 @@ jobs:
           token: ${{ secrets.CUSTOM_GITHUB_TOKEN }}
 
   build_windows:
+    if: github.repository == 'JetpackDuba/Gitnuro'
     runs-on: windows-latest
     steps:
       - name: Print Tag
@@ -130,6 +135,7 @@ jobs:
           token: ${{ secrets.CUSTOM_GITHUB_TOKEN }}
 
   build_macos:
+    if: github.repository == 'JetpackDuba/Gitnuro'
     runs-on: [self-hosted, macOS]
     steps:
       - uses: actions/checkout@v7

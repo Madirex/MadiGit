@@ -18,6 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
@@ -35,25 +39,31 @@ internal fun TerminalPanel(terminal: TabTerminal) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val limit = maxHeight * 0.75f
         val minimum = minOf(132.dp, limit)
-        Column(Modifier.fillMaxWidth().height(terminal.height.coerceIn(minimum, limit)).background(MaterialTheme.colors.surface)) {
+        Column(Modifier.fillMaxWidth().height(terminal.height.coerceIn(minimum, limit)).background(Color(0xFF1C222D))) {
             Box(
                 Modifier.fillMaxWidth().height(5.dp)
-                    .background(MaterialTheme.colors.onSurface.copy(alpha = 0.12f))
+                    .background(Color(0xFF303A49))
                     .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.N_RESIZE_CURSOR)))
                     .draggable(rememberDraggableState { delta ->
                         val height = terminal.height.coerceIn(minimum, limit)
                         terminal.height = (height - with(density) { delta.toDp() }).coerceIn(minimum, limit)
                     }, Orientation.Vertical)
             )
-            Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Terminal, null, Modifier.size(18.dp), tint = MaterialTheme.colors.primary)
+            Row(Modifier.fillMaxWidth().height(38.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Terminal, null, Modifier.size(19.dp), tint = Color(0xFF72CFFF))
                 Spacer(Modifier.width(8.dp))
-                Text(widget?.ttyConnector?.name ?: "Terminal", style = MaterialTheme.typography.subtitle2)
+                Text(widget?.ttyConnector?.name ?: "Terminal", color = Color(0xFFF0F4FA),
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                if (widget != null && terminal.status == null) {
+                    Spacer(Modifier.width(9.dp))
+                    Box(Modifier.size(6.dp).background(Color(0xFF63D8A9), CircleShape))
+                }
                 Spacer(Modifier.width(12.dp))
                 Text(
                     terminal.status ?: if (widget == null) "Starting…" else "",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.caption,
+                    color = Color(0xFFBAC9DB),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -68,7 +78,6 @@ internal fun TerminalPanel(terminal: TabTerminal) {
                 SwingPanel(
                     modifier = Modifier.fillMaxSize(),
                     factory = {
-                        widget.background = java.awt.Color(0x15181F)
                         SwingUtilities.invokeLater { widget.requestFocusInWindow() }
                         widget
                     },
@@ -81,8 +90,8 @@ internal fun TerminalPanel(terminal: TabTerminal) {
 @Composable
 private fun PanelButton(label: String, icon: ImageVector, action: () -> Unit) {
     InstantTooltip(text = label) {
-        IconButton(onClick = action, modifier = Modifier.size(30.dp)) {
-            Icon(icon, label, Modifier.size(18.dp))
+        IconButton(onClick = action, modifier = Modifier.size(34.dp)) {
+            Icon(icon, label, Modifier.size(19.dp), tint = Color(0xFFDCE6F5))
         }
     }
 }

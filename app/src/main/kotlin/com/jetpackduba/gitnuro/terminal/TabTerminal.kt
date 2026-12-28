@@ -6,9 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import com.jediterm.core.util.TermSize
 import com.jediterm.terminal.ProcessTtyConnector
-import com.jediterm.terminal.TerminalColor
+import com.jetpackduba.gitnuro.domain.AppFilesManager
+import java.security.MessageDigest
 import com.jediterm.terminal.ui.JediTermWidget
-import com.jediterm.terminal.ui.settings.DefaultSettingsProvider
 import com.pty4j.PtyProcess
 import com.pty4j.PtyProcessBuilder
 import com.pty4j.WinSize
@@ -41,7 +41,11 @@ internal class RepositoryShell(private val pty: PtyProcess, private val title: S
             val windows = File.separatorChar == '\\'
             val command = if (windows) {
                 val system = System.getenv("SystemRoot") ?: "C:\\Windows"
-                arrayOf(File(system, "System32/WindowsPowerShell/v1.0/powershell.exe").path, "-NoLogo")
+                arrayOf(
+                    File(system, "System32/WindowsPowerShell/v1.0/powershell.exe").path,
+                    "-NoLogo", "-NoExit", "-Command",
+                    "[Console]::BackgroundColor='Black'; [Console]::ForegroundColor='Gray'; Clear-Host"
+                )
             } else {
                 val shell = System.getenv("SHELL")?.takeIf { File(it).isAbsolute && File(it).canExecute() }
                 arrayOf(shell ?: "/bin/sh", "-i")
@@ -63,7 +67,10 @@ internal class RepositoryShell(private val pty: PtyProcess, private val title: S
 }
 
 /** Owned by the repository tab, not by the visible Compose panel. */
-internal class TabTerminal(private val scope: CoroutineScope) {
+internal class TabTerminal(
+    private val scope: CoroutineScope,
+    private val preferences: File = File(AppFilesManager().getAppFolder(), "madigit-terminals"),
+) {
     var height by mutableStateOf(268.dp)
     var visible by mutableStateOf(false)
         private set
@@ -76,14 +83,47 @@ internal class TabTerminal(private val scope: CoroutineScope) {
     private var directory = ""
     private var external: (() -> Unit)? = null
 
+    // Keep auto-open decisions in local application data, never in a cloned repository.
+    private fun preference(path: String): File {
+        val key = File(path).absoluteFile.normalize().path
+        val hash = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).toHexString()
+        return preferences.resolve("$hash.open")
+    }
+
+    private fun rememberVisibility() {
+        if (directory.isBlank()) return
+        runCatching {
+            val marker = preference(directory)
+            if (visible) {
+                preferences.mkdirs()
+                marker.createNewFile()
+            } else {
+                marker.delete()
+            }
+        }
+    }
+
+    fun restore(path: String, openExternal: () -> Unit) {
+        external = openExternal
+        if (path == directory) return
+        dispose()
+        directory = path
+        external = openExternal
+        if (preference(path).isFile) restart()
+    }
+
     fun toggle(path: String, openExternal: () -> Unit) {
-        if (path != directory) close()
+        if (path != directory) dispose()
         directory = path
         external = openExternal
         if (session == null) restart() else visible = !visible
+        rememberVisibility()
     }
 
-    fun hide() { visible = false }
+    fun hide() {
+        visible = false
+        rememberVisibility()
+    }
     fun openExternal() { external?.invoke() }
 
     fun restart() {
@@ -98,11 +138,7 @@ internal class TabTerminal(private val scope: CoroutineScope) {
             try {
                 withContext(Dispatchers.IO) { shell = RepositoryShell.start(path) }
                 val connector = checkNotNull(shell)
-                terminal = JediTermWidget(100, 16, object : DefaultSettingsProvider() {
-                    override fun getTerminalFontSize() = 14f
-                    override fun getDefaultBackground() = TerminalColor.rgb(21, 24, 31)
-                    override fun getDefaultForeground() = TerminalColor.rgb(223, 229, 239)
-                })
+                terminal = TerminalWidget()
                 terminal.ttyConnector = connector
                 terminal.start()
                 widget = terminal
@@ -126,8 +162,14 @@ internal class TabTerminal(private val scope: CoroutineScope) {
     }
 
     fun close() {
+        hide()
+        dispose()
+    }
+
+    fun dispose() {
         session?.cancel()
         session = null
+        directory = ""
         external = null
         widget = null
         status = null

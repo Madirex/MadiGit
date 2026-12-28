@@ -222,7 +222,7 @@ class App @Inject constructor(
             Window(
                 title = "${System.getenv("title") ?: AppConstants.APP_NAME} - $currentTabName",
                 onCloseRequest = {
-                    appViewModel.tabs.value.forEach { it.data.terminal.close() }
+                    appViewModel.tabs.value.forEach { it.data.terminal.dispose() }
                     tempFilesManager.clearAll()
                     this@application.exitApplication()
                 },
