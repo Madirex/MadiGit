@@ -4,6 +4,14 @@
 
 Descarga el ZIP de la [última versión de MadiGit](https://github.com/Madirex/MadiGit/releases/latest), extrae la carpeta completa y abre **MadiGit.exe**. El paquete incluye Java. Para crear un acceso directo, haz clic derecho en el ejecutable y selecciona **Mostrar más opciones → Enviar a → Escritorio (crear acceso directo)**.
 
+### Actualizar desde MadiGit
+
+En las versiones del portátil de Windows x64 que incluyen el actualizador, pulsa el aviso de nueva versión de la barra inferior. Termina primero las operaciones de Git y los comandos de la terminal. Al confirmar **Actualizar y reiniciar**, MadiGit descarga el ZIP de la versión oficial, comprueba su SHA-256 y vuelve a abrirse en la misma ubicación.
+
+Los grupos, iconos, pestañas y preferencias permanecen en `%APPDATA%\gitnuro`. El reinicio cierra las sesiones de la terminal. La versión anterior se guarda en `.madigit-update-…\previous` dentro de la carpeta portátil. Cuando compruebes que todo funciona, puedes eliminar esa carpeta de actualización para recuperar espacio.
+
+Si el botón abre GitHub, descarga el ZIP de Windows, extrae la carpeta completa y abre el nuevo ejecutable después de cerrar la versión anterior. Usa el mismo usuario de Windows para recuperar tus preferencias.
+
 ### Preparar el portátil desde el código fuente
 
 1. Abre PowerShell en la carpeta donde quieras guardar MadiGit. Clona el repositorio y entra en él.

@@ -104,6 +104,7 @@ try {
         'ui/components/BottomInfoBar.kt'
         'updates/Update.kt'
         'updates/UpdatesRepository.kt'
+        'updates/PortableUpdater.kt'
         'ui/Menu.kt'
         'terminal/TabTerminal.kt'
         'terminal/TerminalPanel.kt'
@@ -128,7 +129,7 @@ try {
     $drawable = Join-Path $work 'branding/composeResources/com.jetpackduba.gitnuro.app.generated.resources/drawable'
     $null = New-Item -ItemType Directory -Path $drawable -Force
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'icons/logo.svg') -Destination $drawable
-    & (Join-Path $bin 'jar.exe') --update --file (Join-Path $appDir 'madigit.jar') -C (Join-Path $work 'branding') composeResources
+    & (Join-Path $bin 'jar.exe') --update --file (Join-Path $appDir 'madigit.jar') -C (Join-Path $work 'branding') composeResources -C (Join-Path $PSScriptRoot 'app/src/main/resources') Update-MadiGit.ps1
     if ($LASTEXITCODE) { throw 'No se pudo incluir el logo de MadiGit.' }
 
     $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'latest.json') -Raw | ConvertFrom-Json).appVersion

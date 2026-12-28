@@ -25,3 +25,10 @@ src/main/resources/*gitnuro_rs*
 # Local portable MadiGit installation
 /MadiGit-portable/
 /MadiGit.lnk
+/.madigit-update-*/
+/MadiGit-*-portable/
+/MadiGit-Windows-*.zip*
+madigit-tabs.properties
+madigit-tab.properties
+madigit-terminals/
+*.preferences_pb

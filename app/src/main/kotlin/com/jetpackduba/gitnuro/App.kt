@@ -56,6 +56,7 @@ import com.jetpackduba.gitnuro.theme.onBackgroundSecondary
 import com.jetpackduba.gitnuro.ui.AppTab
 import com.jetpackduba.gitnuro.ui.AppViewModel
 import com.jetpackduba.gitnuro.ui.components.TabInformation
+import com.jetpackduba.gitnuro.ui.components.LocalCloseForUpdate
 import com.jetpackduba.gitnuro.ui.components.TabsRow
 import com.jetpackduba.gitnuro.ui.context_menu.AppPopupMenu
 import com.jetpackduba.gitnuro.viewmodels.RepositoryTabViewModel
@@ -219,13 +220,14 @@ class App @Inject constructor(
                 appViewModel.updatePersistedTabs()
             }
 
+            val closeApp = {
+                appViewModel.tabs.value.forEach { it.data.terminal.dispose() }
+                tempFilesManager.clearAll()
+                this@application.exitApplication()
+            }
             Window(
                 title = "${System.getenv("title") ?: AppConstants.APP_NAME} - $currentTabName",
-                onCloseRequest = {
-                    appViewModel.tabs.value.forEach { it.data.terminal.dispose() }
-                    tempFilesManager.clearAll()
-                    this@application.exitApplication()
-                },
+                onCloseRequest = closeApp,
                 state = windowState,
                 icon = painterResource(Res.drawable.logo),
             ) {
@@ -243,6 +245,7 @@ class App @Inject constructor(
 
                 compositionValues.add(LocalAvatarProvider provides avatarProvider)
                 compositionValues.add(LocalDateTimeFormat provides dateFormat)
+                compositionValues.add(LocalCloseForUpdate provides closeApp)
 
                 CompositionLocalProvider(
                     values = compositionValues.toTypedArray()
