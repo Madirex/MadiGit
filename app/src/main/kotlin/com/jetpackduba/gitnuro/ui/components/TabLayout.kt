@@ -61,7 +61,13 @@ internal data class TabLayout(
 
     fun createGroup(ids: Set<String>, group: TabGroup): TabLayout {
         val key = UUID.randomUUID().toString()
-        return copy(groups = groups + (key to group.copy(order = maxOf(ungroupedOrder, groups.values.maxOfOrNull { it.order } ?: -1) + 1))).assign(ids, key)
+        return addGroup(key, group).assign(ids, key)
+    }
+
+    // Keep the new group until the empty tab arrives with its initial group ID.
+    fun addGroup(key: String, group: TabGroup): TabLayout {
+        val order = maxOf(ungroupedOrder, groups.values.maxOfOrNull { it.order } ?: -1) + 1
+        return copy(groups = groups + (key to group.copy(order = order)))
     }
 
     fun assign(ids: Set<String>, group: String?): TabLayout {

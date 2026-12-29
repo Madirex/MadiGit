@@ -79,6 +79,8 @@ try {
     $app = [IO.File]::ReadAllText((Join-Path $source 'App.kt')).Replace('AppConstants.APP_NAME', '"MadiGit"')
     $app = $app -replace '(?m)^.*(?:import .*toLocaleValue|val systemDefaultLocale|val appLanguageInitial|val appLanguage =|updateAppLanguageChanges\(appLanguage,).*$', ''
     $app = $app -replace '(?s)    @Composable\s+private fun updateAppLanguageChanges.*?\n    }', ''
+    # Extend the bundled Layout entry without replacing its version-specific settings.
+    $app = $app.Replace('suspend fun start(args: Array<String>) {', 'suspend fun start(args: Array<String>) { com.jetpackduba.gitnuro.ui.dialogs.settings.installPortableTabSettings()')
     $appFile = Join-Path $work 'App.kt'
     [IO.File]::WriteAllText($appFile, $app, $utf8)
 
@@ -100,6 +102,8 @@ try {
     [IO.File]::WriteAllText($diffFile, $diff.Replace('stringResource(Res.string.diff_pane_no_changes)', '"No content changes to display"'), $utf8)
     $constants = Join-Path $PSScriptRoot 'common/src/main/kotlin/com/jetpackduba/gitnuro/common/AppConstants.kt'
     $sources = @($appFile, $welcomeFile, $diffFile, $constants) + $historySources + @(
+        'ui/components/TabPreferences.kt'
+        'ui/dialogs/settings/TabSettings.kt'
         'ui/diff/DiffImage.kt'
         'ui/components/BottomInfoBar.kt'
         'updates/Update.kt'
@@ -120,6 +124,7 @@ try {
         'ui/AppViewModel.kt'
         'viewmodels/RepositoryTabViewModel.kt'
     ).ForEach({ Join-Path $source $_ })
+    $sources += Join-Path $PSScriptRoot 'portable/PortableTabSettings.kt'
     $classpath = (Get-ChildItem -LiteralPath $appDir -Filter '*.jar').FullName -join ';'
     $original = (Get-ChildItem -LiteralPath $appDir -Filter 'app-*.jar' | Select-Object -First 1).FullName
     $plugin = Join-Path $compiler 'kotlin-compose-compiler-plugin-embeddable.jar'

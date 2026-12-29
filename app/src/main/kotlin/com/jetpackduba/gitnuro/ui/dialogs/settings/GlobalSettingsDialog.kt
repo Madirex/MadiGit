@@ -501,6 +501,7 @@ private fun Branches(settingsViewState: SettingsViewState, onAction: (SettingsAc
 
 @Composable
 private fun Layout(settingsViewState: SettingsViewState, onAction: (SettingsAction) -> Unit) {
+    TabSettings()
     val swapUncommittedChanges = settingsViewState.swapStatusPanes
     val showDiffWithLog = settingsViewState.showDiffWithLog
 

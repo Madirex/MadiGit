@@ -41,6 +41,38 @@ class TabLayoutTest {
     }
 
     @Test
+    fun tabOptionsPersistIndependently(@TempDir dir: File) {
+        val file = dir.resolve("options.properties")
+        val defaults = TabPreferences(file)
+        assertEquals(true, defaults.groups)
+        assertEquals(true, defaults.pending)
+        defaults.update(groups = false)
+        val flat = TabPreferences(file)
+        assertEquals(false, flat.groups)
+        assertEquals(true, flat.pending)
+        flat.update(pending = false)
+        val hidden = TabPreferences(file)
+        assertEquals(false, hidden.groups)
+        assertEquals(false, hidden.pending)
+        hidden.update(groups = true)
+        assertEquals(true, TabPreferences(file).groups)
+        assertEquals(false, TabPreferences(file).pending)
+    }
+
+    @Test
+    fun newGroupReceivesOnlyItsBlankTabAndKeepsTheOriginalRepositoryInPlace() {
+        val before = TabLayout().createGroup(setOf("repo:original"), "Original")
+        val created = before.addGroup("second", TabGroup("Second"))
+        assertEquals(before.styles, created.styles)
+        val opened = created.inherit("new:1", null, "second")
+        assertEquals(before.style("repo:original"), opened.style("repo:original"))
+        assertEquals(listOf("new:1"), opened.members(listOf("repo:original", "new:1"), "second"))
+        assertEquals(before.headers(listOf("repo:original")) + "second", opened.headers(listOf("repo:original", "new:1")))
+        val imported = opened.inherit("repo:another", "new:1", null)
+        assertEquals("second", imported.style("repo:another").group)
+    }
+
+    @Test
     fun hidesUngroupedOnlyWhenEmpty() {
         val layout = TabLayout().createGroup(tabs.toSet(), "All")
         val key = layout.groups.keys.single()

@@ -54,8 +54,6 @@ import com.jetpackduba.gitnuro.extensions.onMiddleMouseButtonClick
 import com.jetpackduba.gitnuro.ui.components.tooltip.InstantTooltip
 import com.jetpackduba.gitnuro.viewmodels.RepositoryTabViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,6 +61,7 @@ import java.awt.FileDialog
 import java.awt.KeyboardFocusManager
 import org.jetbrains.compose.resources.painterResource
 import java.io.File
+import java.util.UUID
 
 private typealias RepoTab = TabInformation<RepositoryTabViewModel>
 @Composable
@@ -75,7 +74,7 @@ private fun RevealItem(state: LazyListState, keys: List<String>, key: String?) {
     }
 }
 
-private enum class Edit { TAB, CREATE, GROUP }
+private enum class Edit { TAB, CREATE, NEW_GROUP, GROUP }
 
 private val groupColors = listOf(DEFAULT_GROUP_COLOR, 0x8655E8, 0xD74693, 0xE04C4C, 0xF58A32, 0xE2B72C, 0x26AA69, 0x16A5AE)
 private fun groupColor(rgb: Int) = Color(rgb or 0xFF000000.toInt())
@@ -112,18 +111,22 @@ fun TabsRow(
         if (root != null) roots[id] = root
     }
     val ids = byId.keys.toList()
+    val groupsEnabled = TabPreferences.shared.groups
+    val pendingEnabled = TabPreferences.shared.pending
     val repositories = roots.values.toSet()
-    var showPending by remember(repositories.isEmpty()) { mutableStateOf(false) }
-    var results by remember(showPending, repositories) { mutableStateOf<Map<File, PendingWork>?>(null) }
-    val checked = results.orEmpty()
+    var showPending by remember(pendingEnabled, repositories.isEmpty()) { mutableStateOf(false) }
+    val results = remember(showPending, repositories) { mutableStateMapOf<File, PendingWork?>() }
     if (showPending) {
-        LaunchedEffect(repositories) {
-            val io = Dispatchers.IO.limitedParallelism(4)
-            results = repositories.map { root ->
-                async(io) { checkPendingWork(root)?.let { root to it } }
-            }.awaitAll().filterNotNull().toMap()
+        for ((id, root) in roots.entries.distinctBy { it.value }) {
+            val tab = byId.getValue(id)
+            key(root) {
+                LaunchedEffect(tab, repositories) {
+                    observePendingWork(root, tab.data.pendingRefreshes).collect { results[root] = it }
+                }
+            }
         }
     }
+    val checked = results.mapNotNull { (root, report) -> report?.let { root to it } }.toMap()
     val fresh = ids.filterNot { it in initialized }.toSet()
     val layout = remember(ids, saved) {
         var next = saved
@@ -153,15 +156,15 @@ fun TabsRow(
         }
     }
     val current = byId.entries.firstOrNull { it.value == currentTab }?.key
-    val currentGroup = current?.let { layout.style(it).group }
-    val activeGroups = layout.activeGroups(ids)
-    val visible = layout.members(ids, currentGroup)
+    val currentGroup = if (groupsEnabled) current?.let { layout.style(it).group } else null
+    val activeGroups = if (groupsEnabled) layout.activeGroups(ids) else emptyList()
+    val visible = if (groupsEnabled) layout.members(ids, currentGroup) else ids
     val ungrouped = layout.members(ids, null)
-    val headers = layout.headers(ids)
+    val headers = if (groupsEnabled) layout.headers(ids) else emptyList()
     val groupState = rememberLazyListState()
     val tabState = rememberLazyListState()
     val lastVisited = remember { mutableMapOf<String, String>() }
-    var selected by remember { mutableStateOf(emptySet<String>()) }
+    var selected by remember(groupsEnabled) { mutableStateOf(emptySet<String>()) }
     var menu by remember { mutableStateOf<String?>(null) }
     var editor by remember { mutableStateOf<Editor?>(null) }
     var dragging by remember { mutableStateOf<String?>(null) }
@@ -212,7 +215,7 @@ fun TabsRow(
         selected = emptySet()
     }
 
-    fun Modifier.dragRow(top: Boolean) = pointerInput(ids, layout, currentGroup, selected, top) {
+    fun Modifier.dragRow(top: Boolean) = pointerInput(ids, layout, currentGroup, selected, top, groupsEnabled) {
         fun hit(groups: Boolean, x: Float): String? {
             val state = if (groups) groupState else tabState
             return state.layoutInfo.visibleItemsInfo.firstOrNull {
@@ -262,6 +265,34 @@ fun TabsRow(
                 dragging = null
                 target = null
                 edge = 0
+            }
+        }
+    }
+
+    @Composable
+    fun PendingButton() {
+        val checking = showPending && results.size < repositories.size
+        val hint = if (showPending) "Hide pending results"
+            else "Check open repositories with a remote for changes and unpublished commits"
+        InstantTooltip(hint) {
+            TextButton(
+                onClick = { showPending = !showPending },
+                enabled = repositories.isNotEmpty(),
+                modifier = Modifier.height(36.dp),
+                colors = ButtonDefaults.textButtonColors(
+                    backgroundColor = if (showPending) MaterialTheme.colors.primary.copy(alpha = .14f)
+                        else Color.Transparent,
+                ),
+            ) {
+                if (checking) CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Schedule, null, Modifier.size(17.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(when {
+                    !showPending -> "Check pending"
+                    checking -> "Checking…"
+                    checked.isEmpty() -> "No remotes"
+                    else -> checked.values.summary()
+                })
             }
         }
     }
@@ -339,42 +370,17 @@ fun TabsRow(
                             }
                         }
                     }
-                    val selection = selected.ifEmpty { setOfNotNull(current) }
-                    InstantTooltip(if (selected.isEmpty()) "Create a group with the current tab"
-                        else "Create a group with ${selected.size} selected tabs") {
+                    InstantTooltip("Create a group with a new tab") {
                         IconButton(
-                            onClick = { editor = Editor(Edit.CREATE, selection.first(), selection) },
-                            enabled = selection.isNotEmpty(),
+                            onClick = { editor = Editor(Edit.NEW_GROUP, UUID.randomUUID().toString(), emptySet()) },
+                            enabled = currentTab != null,
                             modifier = Modifier.size(36.dp).handOnHover(),
                         ) {
                             Icon(Icons.Default.Add, "Create group", tint = MaterialTheme.colors.primaryVariant)
                         }
                     }
                 }
-                val checking = showPending && results == null
-                val hint = if (showPending) "Hide pending results"
-                    else "Check open repositories with a remote for changes and unpublished commits"
-                InstantTooltip(hint) {
-                    TextButton(
-                        onClick = { showPending = !showPending },
-                        enabled = repositories.isNotEmpty(),
-                        modifier = Modifier.height(36.dp),
-                        colors = ButtonDefaults.textButtonColors(
-                            backgroundColor = if (showPending) MaterialTheme.colors.primary.copy(alpha = .14f)
-                                else Color.Transparent,
-                        ),
-                    ) {
-                        if (checking) CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Schedule, null, Modifier.size(17.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text(when {
-                            !showPending -> "Check pending"
-                            checking -> "Checking…"
-                            checked.isEmpty() -> "No remotes"
-                            else -> checked.values.summary()
-                        })
-                    }
-                }
+                if (pendingEnabled) PendingButton()
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -387,7 +393,7 @@ fun TabsRow(
                     val style = layout.style(id)
                     var ctrl by remember { mutableStateOf(false) }
                     Box(Modifier.fillMaxHeight().onPointerEvent(PointerEventType.Press) {
-                        ctrl = it.keyboardModifiers.isCtrlPressed
+                        ctrl = groupsEnabled && it.keyboardModifiers.isCtrlPressed
                         if (it.buttons.isSecondaryPressed) {
                             if (id !in selected) selected = emptySet()
                             menu = id
@@ -397,7 +403,8 @@ fun TabsRow(
                         val path by tab.extraInfo.collectAsState()
                         val image = remember(style.image) { decodeTabImage(style.image) }
                         val report = checked[roots[id]]
-                        InstantTooltip(listOfNotNull(path ?: name, report?.description).joinToString("\n")) {
+                        val tooltip = listOfNotNull(path?.ifBlank { null } ?: name, report?.description).joinToString("\n")
+                        InstantTooltip(tooltip, enabled = id in roots && tooltip.isNotBlank()) {
                             Tab(
                                 modifier = Modifier.alpha(if (dragging == id) .5f else 1f),
                                 title = style.title(name ?: defaultTabName, image != null),
@@ -430,7 +437,7 @@ fun TabsRow(
                             val selection = if (id in selected) selected else setOf(id)
                             TabMenu(selection.size, activeGroups.filterNot { it == currentGroup }.associateWith {
                                 layout.groups.getValue(it).label.ifBlank { "Group " + (activeGroups.indexOf(it) + 1) }
-                            }, currentGroup != null,
+                            }, currentGroup != null, groupsEnabled,
                                 onDismiss = { menu = null },
                                 edit = { editor = Editor(it, id, selection) },
                                 assign = { applyLayout(layout.assign(selection, it)); selected = emptySet() })
@@ -444,6 +451,7 @@ fun TabsRow(
             }, modifier = Modifier.size(36.dp).handOnHover()) {
                 Icon(Icons.Default.Add, "New tab", tint = MaterialTheme.colors.primaryVariant)
             }
+            if (!groupsEnabled && pendingEnabled) PendingButton()
         }
         if (tabState.canScrollBackward || tabState.canScrollForward) {
             HorizontalScrollbar(rememberScrollbarAdapter(tabState), Modifier.fillMaxWidth())
@@ -458,9 +466,12 @@ fun TabsRow(
                 applyLayout(when (edit.mode) {
                     Edit.TAB -> layout.customize(edit.key, name, icon, image, iconOnly)
                     Edit.CREATE -> layout.createGroup(edit.selection, group)
+                    Edit.NEW_GROUP -> layout.addGroup(edit.key, group)
                     Edit.GROUP -> layout.updateGroup(edit.key, group)
                 })
-                if (edit.mode == Edit.CREATE && current !in edit.selection) {
+                if (edit.mode == Edit.NEW_GROUP) {
+                    currentTab?.data?.addTabInGroup(edit.key)
+                } else if (edit.mode == Edit.CREATE && current !in edit.selection) {
                     edit.selection.firstNotNullOfOrNull { byId[it] }?.let(onTabSelected)
                 }
                 selected = emptySet()
@@ -471,7 +482,7 @@ fun TabsRow(
 
 @Composable
 private fun TabMenu(
-    count: Int, groups: Map<String, String>, grouped: Boolean, onDismiss: () -> Unit,
+    count: Int, groups: Map<String, String>, grouped: Boolean, groupsEnabled: Boolean, onDismiss: () -> Unit,
     edit: (Edit) -> Unit, assign: (String?) -> Unit,
 ) {
     var choosing by remember { mutableStateOf(false) }
@@ -484,7 +495,7 @@ private fun TabMenu(
             }
         } else {
             DropdownMenuItem({ onDismiss(); edit(Edit.TAB) }) { Text("Customize tab") }
-            DropdownMenuItem({ onDismiss(); edit(Edit.CREATE) }) { Text("Create group ($count)") }
+            if (groupsEnabled) DropdownMenuItem({ onDismiss(); edit(Edit.CREATE) }) { Text("Create group ($count)") }
             if (groups.isNotEmpty()) DropdownMenuItem({ choosing = true }) { Text("Move to another group…") }
             if (grouped) DropdownMenuItem({ onDismiss(); assign(null) }) { Text("Remove from group") }
         }
@@ -522,7 +533,7 @@ private fun TabEditor(
         onDismissRequest = onDismiss,
         title = { Text(when (mode) {
             Edit.TAB -> "Customize tab"
-            Edit.CREATE -> "Create group"
+            Edit.CREATE, Edit.NEW_GROUP -> "Create group"
             Edit.GROUP -> "Customize group"
         }) },
         text = {
@@ -642,6 +653,7 @@ private fun WorkIcon(failed: Boolean, description: String, ink: Color) {
 }
 
 private fun Collection<PendingWork>.summary(): String {
+    if (none { it.pending || it.failed }) return "Clean"
     val failures = count { it.failed }
     return "${count { it.pending }} pending" + if (failures > 0) " · $failures failed" else ""
 }

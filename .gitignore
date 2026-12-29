@@ -29,6 +29,7 @@ src/main/resources/*gitnuro_rs*
 /MadiGit-*-portable/
 /MadiGit-Windows-*.zip*
 madigit-tabs.properties
+madigit-tab-options.properties
 madigit-tab.properties
 madigit-terminals/
 *.preferences_pb

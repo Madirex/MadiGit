@@ -1,5 +1,9 @@
 package com.jetpackduba.gitnuro.ui.components
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.withContext
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.Repository
@@ -18,8 +22,17 @@ internal data class PendingWork(
         if (unstaged) add("Unstaged")
         if (unpushed) add("Unpushed commits")
         if (failed) add("Could not check repository")
-    }.joinToString(" · ").ifEmpty { "Clean at last check" }
+    }.joinToString(" · ").ifEmpty { "Clean" }
 }
+
+private val pendingIO = Dispatchers.IO.limitedParallelism(4)
+
+// Keep one check in flight per repository and coalesce bursts of file and Git events.
+internal fun observePendingWork(root: File, refreshes: Flow<Unit>): Flow<PendingWork?> =
+    refreshes.onStart { emit(Unit) }.conflate().map {
+        delay(150)
+        withContext(pendingIO) { checkPendingWork(root) }
+    }.distinctUntilChanged()
 
 // A local-only repository has no publication target. Skip it even if stale remote refs remain.
 internal fun checkPendingWork(root: File): PendingWork? = try {

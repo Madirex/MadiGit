@@ -194,6 +194,11 @@ class RepositoryTabViewModel @AssistedInject constructor(
 
     internal var initialGroup: String? = null
 
+    internal val pendingRefreshes = merge(
+        repositoryStateRepository.refreshTriggered.map { Unit },
+        repositoryStateRepository.completedTasks.drop(1).map { Unit },
+    )
+
     internal fun addTabInGroup(group: String) = appViewModel.addEmptyTabInGroup(group)
 
     internal val tabPath: String?
