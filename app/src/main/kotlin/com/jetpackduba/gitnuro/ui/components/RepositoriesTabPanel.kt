@@ -350,9 +350,7 @@ fun TabsRow(
                                         maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.body2)
                                     Text(members.size.toString(), color = ink, style = MaterialTheme.typography.caption)
                                     if (reports.any { it.pending || it.failed }) {
-                                        InstantTooltip(reports.summary()) {
-                                            WorkIcon(reports.any { it.failed }, reports.summary(), ink)
-                                        }
+                                        GroupPendingIcon(reports.any { it.failed }, reports.summary(), ink)
                                     }
                                 }
                                 Box(Modifier.matchParentSize().drawBehind {
@@ -646,6 +644,16 @@ private fun TabEditor(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+@Composable
+internal fun GroupPendingIcon(failed: Boolean, description: String, ink: Color) {
+    // Keep the popup's layout node out of the parent Row's spacedBy calculation.
+    Box(Modifier.size(16.dp)) {
+        InstantTooltip(description) {
+            WorkIcon(failed, description, ink)
+        }
+    }
+}
+
 @Composable
 private fun WorkIcon(failed: Boolean, description: String, ink: Color) {
     Icon(if (failed) Icons.Default.ErrorOutline else Icons.Default.Schedule, description,
