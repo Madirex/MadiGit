@@ -88,6 +88,7 @@ fun TabsRow(
     currentTab: RepoTab?,
     onTabSelected: (RepoTab) -> Unit,
     onTabClosed: (RepoTab) -> Unit,
+    onEmptyTabsClosed: (Set<RepoTab>) -> Unit,
     onMoveTab: (Int, Int) -> Unit,
     onAddNewTab: () -> Unit,
 ) {
@@ -298,7 +299,7 @@ fun TabsRow(
     }
 
     Column {
-        if (headers.isNotEmpty()) {
+        if (groupsEnabled && ids.isNotEmpty()) {
             if (groupState.canScrollBackward || groupState.canScrollForward) {
                 HorizontalScrollbar(rememberScrollbarAdapter(groupState), Modifier.fillMaxWidth())
             }
@@ -364,7 +365,14 @@ fun TabsRow(
                                         }
                                         DropdownMenuItem({
                                             menu = null
-                                            applyLayout(layout.ungroup(id))
+                                            val deletion = layout.deleteGroup(id)
+                                            applyLayout(deletion.layout)
+                                            if (current in deletion.emptyTabs) {
+                                                members.firstOrNull { it in roots }?.let { onTabSelected(byId.getValue(it)) }
+                                            }
+                                            onEmptyTabsClosed(deletion.emptyTabs.mapNotNull { byId[it] }.toSet())
+                                            lastVisited.remove(id)
+                                            selected = emptySet()
                                         }) { Text("Delete Group") }
                                     }
                                 }

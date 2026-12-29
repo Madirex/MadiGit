@@ -399,6 +399,7 @@ class App @Inject constructor(
                     appViewModel.selectTab(selectedTab)
                 },
                 onTabClosed = onCloseTab,
+                onEmptyTabsClosed = appViewModel::closeEmptyTabs,
                 onAddNewTab = onAddedTab,
                 onMoveTab = { fromIndex, toIndex ->
                     appViewModel.onMoveTab(fromIndex, toIndex)

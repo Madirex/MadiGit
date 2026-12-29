@@ -16,6 +16,28 @@ class RepositoryTabsTest {
     }
 
     @Test
+    fun deletingOnlyBlankTabsLeavesOtherGroupsAndNoUngroupedHeader() {
+        val layout = TabLayout().createGroup(setOf("repo:other"), "Keep")
+            .createGroup(setOf("new:1", "new:2"), "Remove")
+            .customize("new:1", "Placeholder", "")
+        val keep = layout.style("repo:other").group!!
+        val deletion = layout.deleteGroup(layout.style("new:1").group!!)
+        assertEquals(setOf("new:1", "new:2"), deletion.emptyTabs)
+        assertEquals(setOf("repo:other"), deletion.layout.styles.keys)
+        assertEquals(listOf(keep), deletion.layout.headers(listOf("repo:other")))
+    }
+
+    @Test
+    fun deletingLastBlankGroupDoesNotPutWelcomePageInUngrouped() {
+        val layout = TabLayout().createGroup(setOf("new:1"), "Remove")
+        val deletion = layout.deleteGroup(layout.groups.keys.single())
+        assertEquals(setOf("new:1"), deletion.emptyTabs)
+        assertTrue(deletion.layout.groups.isEmpty())
+        assertTrue(deletion.layout.headers(listOf("new:welcome")).isEmpty())
+        assertEquals(listOf(UNGROUPED), deletion.layout.headers(listOf("repo:opened")))
+    }
+
+    @Test
     fun deleteGroupPreservesTabsAndClearsSavedMembership(@TempDir dir: File) {
         val roots = listOf("first", "second", "other").map { repo(dir.resolve(it)) }
         val ids = roots.map { "repo:" + it.absolutePath }
@@ -28,9 +50,10 @@ class RepositoryTabsTest {
         store.load()
         assertTrue(store.save(TabLayout(), grouped, ids.toSet()))
         val key = grouped.style(ids.first()).group!!
-        val result = grouped.ungroup(key)
+        val (result, closed) = grouped.deleteGroup(key)
+        assertEquals(setOf("new:1"), closed)
         assertFalse(key in result.groups)
-        assertEquals(ids.take(2) + "new:1", result.members(ids + "new:1", null))
+        assertEquals(ids.take(2), result.members(ids, null))
         assertEquals(grouped.style(ids.last()), result.style(ids.last()))
         assertTrue(store.save(grouped, result))
         val reopened = RepositoryTabs(prefs).load()

@@ -126,6 +126,24 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    internal fun closeEmptyTabs(candidates: Set<TabInformation<RepositoryTabViewModel>>) {
+        if (candidates.isEmpty()) return
+        val before = tabs.value
+        // Recheck the live path so an opening repository is never closed as a placeholder.
+        val closing = before.filter { it in candidates && it.data.tabPath == null }.toSet()
+        if (closing.isEmpty()) return
+        val remaining = before.filterNot { it in closing }.ifEmpty {
+            listOf(newAppTab2().also { emptyFallback = it })
+        }
+        val active = currentTab.value
+        tabs.value = remaining
+        if (active in closing) {
+            currentTab.value = remaining[before.indexOf(active).coerceIn(0, remaining.lastIndex)]
+        }
+        closing.forEach { it.data.dispose() }
+        viewModelScope.launch { updatePersistedTabs() }
+    }
+
     fun closeTab(tab: TabInformation<RepositoryTabViewModel>) = viewModelScope.launch {
         val tabsList = tabs.value.toMutableList()
         val index = tabsList.indexOf(tab)

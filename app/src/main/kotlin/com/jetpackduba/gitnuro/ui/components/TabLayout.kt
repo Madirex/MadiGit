@@ -34,6 +34,8 @@ internal data class TabGroup(
     val label get() = listOf(icon, name).filter { it.isNotBlank() }.joinToString(" ")
 }
 
+internal data class GroupDeletion(val layout: TabLayout, val emptyTabs: Set<String>)
+
 internal data class TabLayout(
     val styles: Map<String, TabStyle> = emptyMap(),
     val groups: Map<String, TabGroup> = emptyMap(),
@@ -78,6 +80,12 @@ internal data class TabLayout(
 
     fun ungroup(group: String) = assign(styles.filterValues { it.group == group }.keys, null)
 
+    fun deleteGroup(group: String): GroupDeletion {
+        val emptyTabs = styles.filter { (id, style) -> id.startsWith("new:") && style.group == group }.keys
+        val remaining = copy(styles = styles - emptyTabs).ungroup(group)
+        return GroupDeletion(remaining, emptyTabs)
+    }
+
     fun updateGroup(id: String, group: TabGroup) = copy(groups = groups + (id to group))
 
     fun activeGroups(ids: List<String>) = ids.mapNotNull { style(it).group }
@@ -85,6 +93,8 @@ internal data class TabLayout(
 
     fun headers(ids: List<String>): List<String> {
         val active = activeGroups(ids)
+        // A standalone welcome page is not an ungrouped repository.
+        if (active.isEmpty() && ids.singleOrNull()?.startsWith("new:") == true) return emptyList()
         if (ids.none { style(it).group == null }) return active
         return (listOf(UNGROUPED) + active).sortedBy { groups[it]?.order ?: ungroupedOrder }
     }
