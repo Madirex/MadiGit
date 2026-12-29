@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
@@ -52,6 +54,8 @@ import com.jetpackduba.gitnuro.extensions.onMiddleMouseButtonClick
 import com.jetpackduba.gitnuro.ui.components.tooltip.InstantTooltip
 import com.jetpackduba.gitnuro.viewmodels.RepositoryTabViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -108,6 +112,25 @@ fun TabsRow(
         if (root != null) roots[id] = root
     }
     val ids = byId.keys.toList()
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf(emptyMap<File, PendingWork>()) }
+    val repositories = roots.values.toSet()
+    val checked = results.filterKeys { it in repositories }
+    fun checkAll() {
+        checking = true
+        results = emptyMap()
+        scope.launch {
+            try {
+                val io = Dispatchers.IO.limitedParallelism(4)
+                results = repositories.map { root ->
+                    async(io) { root to checkPendingWork(root) }
+                }.awaitAll().toMap()
+            } finally {
+                checking = false
+            }
+        }
+    }
     val fresh = ids.filterNot { it in initialized }.toSet()
     val layout = remember(ids, saved) {
         var next = saved
@@ -264,7 +287,8 @@ fun TabsRow(
                     val color = group?.let { groupColor(it.color) } ?: MaterialTheme.colors.primaryVariant
                     val ink = if (active) color.contrastingText() else MaterialTheme.colors.onBackground
                     val image = remember(group?.image) { decodeTabImage(group?.image) }
-                    val count = if (group == null) ungrouped.size else layout.members(ids, id).size
+                    val members = if (group == null) ungrouped else layout.members(ids, id)
+                    val reports = members.mapNotNull { roots[it] }.distinct().mapNotNull { checked[it] }
                     val lifted = dragging == id
                     val index = headers.indexOf(id)
                     val shift = when {
@@ -298,7 +322,12 @@ fun TabsRow(
                             val label = group?.label ?: "Ungrouped"
                             if (label.isNotBlank()) Text(label, Modifier.weight(1f, false), color = ink,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.body2)
-                            Text(count.toString(), color = ink, style = MaterialTheme.typography.caption)
+                            Text(members.size.toString(), color = ink, style = MaterialTheme.typography.caption)
+                            if (reports.any { it.pending || it.failed }) {
+                                InstantTooltip(reports.summary()) {
+                                    WorkIcon(reports.any { it.failed }, reports.summary(), ink)
+                                }
+                            }
                         }
                         Box(Modifier.matchParentSize().drawBehind {
                             drawRect(color, size = androidx.compose.ui.geometry.Size(size.width, 3.dp.toPx()))
@@ -335,11 +364,13 @@ fun TabsRow(
                         val name by tab.name.collectAsState()
                         val path by tab.extraInfo.collectAsState()
                         val image = remember(style.image) { decodeTabImage(style.image) }
-                        InstantTooltip(path ?: name) {
+                        val report = checked[roots[id]]
+                        InstantTooltip(listOfNotNull(path ?: name, report?.description).joinToString("\n")) {
                             Tab(
                                 modifier = Modifier.alpha(if (dragging == id) .5f else 1f),
                                 title = style.title(name ?: defaultTabName, image != null),
                                 image = image,
+                                report = report,
                                 compact = style.iconOnly && (image != null || style.icon.isNotBlank()),
                                 isSelected = currentTab == tab,
                                 onClick = {
@@ -381,6 +412,39 @@ fun TabsRow(
             }, modifier = Modifier.size(36.dp).handOnHover()) {
                 Icon(Icons.Default.Add, "New tab", tint = MaterialTheme.colors.primaryVariant)
             }
+            val selection = selected.ifEmpty { setOfNotNull(current) }
+            InstantTooltip(if (selected.isEmpty()) "Create a group with the current tab"
+                else "Create a group with ${selected.size} selected tabs") {
+                TextButton(
+                    onClick = { editor = Editor(Edit.CREATE, selection.first(), selection) },
+                    enabled = selection.isNotEmpty(),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                    Text("Group")
+                }
+            }
+            val summary = checked.values.summary()
+            val hint = "Check all open repositories for changes and commits missing from known remote branches"
+            InstantTooltip(if (checked.isEmpty()) hint else "Last check: $summary. Click to check again.") {
+                TextButton(onClick = ::checkAll, enabled = !checking && repositories.isNotEmpty(),
+                    modifier = Modifier.height(36.dp)) {
+                    if (checking) CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Schedule, null, Modifier.size(17.dp))
+                    Text(when {
+                        checking -> " Checking…"
+                        checked.isEmpty() -> " Check pending"
+                        else -> " $summary"
+                    })
+                }
+            }
+            if (checked.isNotEmpty()) {
+                InstantTooltip("Clear check results only") {
+                    TextButton(onClick = { results = emptyMap() }, modifier = Modifier.height(36.dp)) {
+                        Text("Clear")
+                    }
+                }
+            }
         }
         if (tabState.canScrollBackward || tabState.canScrollForward) {
             HorizontalScrollbar(rememberScrollbarAdapter(tabState), Modifier.fillMaxWidth())
@@ -411,13 +475,20 @@ private fun TabMenu(
     count: Int, groups: Map<String, String>, grouped: Boolean, onDismiss: () -> Unit,
     edit: (Edit) -> Unit, assign: (String?) -> Unit,
 ) {
+    var choosing by remember { mutableStateOf(false) }
     DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
-        DropdownMenuItem({ onDismiss(); edit(Edit.TAB) }) { Text("Customize tab…") }
-        DropdownMenuItem({ onDismiss(); edit(Edit.CREATE) }) { Text("Create group ($count)…") }
-        groups.forEach { (id, name) ->
-            DropdownMenuItem({ onDismiss(); assign(id) }) { Text("Move to · $name") }
+        if (choosing) {
+            DropdownMenuItem({ choosing = false }) { Text("← Back") }
+            Divider()
+            groups.forEach { (id, name) ->
+                DropdownMenuItem({ onDismiss(); assign(id) }) { Text(name) }
+            }
+        } else {
+            DropdownMenuItem({ onDismiss(); edit(Edit.TAB) }) { Text("Customize tab") }
+            DropdownMenuItem({ onDismiss(); edit(Edit.CREATE) }) { Text("Create group ($count)") }
+            if (groups.isNotEmpty()) DropdownMenuItem({ choosing = true }) { Text("Move to another group…") }
+            if (grouped) DropdownMenuItem({ onDismiss(); assign(null) }) { Text("Remove from group") }
         }
-        if (grouped) DropdownMenuItem({ onDismiss(); assign(null) }) { Text("Remove from group") }
     }
 }
 
@@ -566,8 +637,20 @@ private fun TabEditor(
     )
 }
 @Composable
-fun Tab(
+private fun WorkIcon(failed: Boolean, description: String, ink: Color) {
+    Icon(if (failed) Icons.Default.ErrorOutline else Icons.Default.Schedule, description,
+        Modifier.size(16.dp), tint = ink)
+}
+
+private fun Collection<PendingWork>.summary(): String {
+    val failures = count { it.failed }
+    return "${count { it.pending }} pending" + if (failures > 0) " · $failures failed" else ""
+}
+
+@Composable
+private fun Tab(
     modifier: Modifier,
+    report: PendingWork?,
     title: String,
     image: ImageBitmap?,
     compact: Boolean,
@@ -616,6 +699,11 @@ fun Tab(
                 softWrap = false,
             )
 
+            if (report != null && (report.pending || report.failed)) {
+                Spacer(Modifier.width(6.dp))
+                WorkIcon(report.failed, report.description, if (report.failed) MaterialTheme.colors.error
+                    else if (backgroundColor.luminance() > .4f) Color(0xFF935000) else Color(0xFFFFBD52))
+            }
             IconButton(
                 onClick = onCloseTab,
                 enabled = isHovered || isSelected,

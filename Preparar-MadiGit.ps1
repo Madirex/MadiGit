@@ -110,6 +110,7 @@ try {
         'terminal/TerminalPanel.kt'
         'terminal/TerminalWidget.kt'
         'ui/components/RepositoriesTabPanel.kt'
+        'ui/components/PendingWork.kt'
         'ui/components/TabLayout.kt'
         'ui/components/TabImage.kt'
         'ui/components/RepositoryTabs.kt'
