@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.close
-import com.jetpackduba.gitnuro.domain.AppFilesManager
+import com.jetpackduba.gitnuro.ui.ClosedGroup
 import com.jetpackduba.gitnuro.extensions.handMouseClickable
 import com.jetpackduba.gitnuro.extensions.handOnHover
 import com.jetpackduba.gitnuro.extensions.onMiddleMouseButtonClick
@@ -82,32 +82,27 @@ private fun Color.contrastingText() = if (luminance() > .179f) Color.Black else 
 private data class Editor(val mode: Edit, val key: String, val selection: Set<String>)
 
 @Composable
-fun TabsRow(
+internal fun TabsRow(
     tabs: List<RepoTab>,
     defaultTabName: String,
     currentTab: RepoTab?,
     onTabSelected: (RepoTab) -> Unit,
     onTabClosed: (RepoTab) -> Unit,
-    onEmptyTabsClosed: (Set<RepoTab>) -> Unit,
+    layoutState: TabLayoutState,
+    onGroupDeleted: (ClosedGroup, Set<RepoTab>) -> Unit,
     onMoveTab: (Int, Int) -> Unit,
     onAddNewTab: () -> Unit,
 ) {
-    val file = remember { File(AppFilesManager().getAppFolder(), "madigit-tabs.properties") }
-    val store = remember { RepositoryTabs(file) }
-    var saved by remember { mutableStateOf(runCatching { store.load() }.getOrDefault(TabLayout())) }
-    var saveFailed by remember { mutableStateOf(false) }
+    val store = layoutState.store
+    val saved = layoutState.saved
     val initialized = remember { mutableSetOf<String>() }
     val migrate = remember { saved.styles.keys.toMutableSet() }
     val roots = mutableMapOf<String, File>()
     val byId = linkedMapOf<String, RepoTab>()
     for (tab in tabs) {
         val state by tab.data.repositorySelectionState.collectAsState()
-        val path = remember(tab, state) { tab.data.tabPath?.let { File(it).normalize() } }
-        val root = if (path?.name == ".git") path.parentFile else path
-        val base = root?.let { "repo:" + it.absolutePath } ?: "new:" + System.identityHashCode(tab)
-        var id = base
-        var n = 1
-        while (id in byId) id = "$base#${++n}"
+        val root = remember(tab, state) { tabRoot(tab.data.tabPath) }
+        val id = tabId(root, tab, byId.keys)
         byId[id] = tab
         if (root != null) roots[id] = root
     }
@@ -141,9 +136,7 @@ fun TabsRow(
         next.copy(styles = next.styles.filterKeys { !it.startsWith("new:") || it in byId })
     }
     fun applyLayout(next: TabLayout, initialize: Set<String> = emptySet()) {
-        val before = saved
-        saved = next
-        saveFailed = !runCatching { store.save(before, next, initialize) }.getOrDefault(false)
+        layoutState.applyLayout(next, initialize)
     }
     SideEffect {
         initialized.retainAll(ids.toSet())
@@ -365,12 +358,15 @@ fun TabsRow(
                                         }
                                         DropdownMenuItem({
                                             menu = null
+                                            val snapshot = ClosedGroup.capture(layout, id, ids,
+                                                current?.takeIf { it in members } ?: lastVisited[id],
+                                                roots.mapValues { it.value.absolutePath })
                                             val deletion = layout.deleteGroup(id)
                                             applyLayout(deletion.layout)
                                             if (current in deletion.emptyTabs) {
                                                 members.firstOrNull { it in roots }?.let { onTabSelected(byId.getValue(it)) }
                                             }
-                                            onEmptyTabsClosed(deletion.emptyTabs.mapNotNull { byId[it] }.toSet())
+                                            onGroupDeleted(snapshot, deletion.emptyTabs.mapNotNull { byId[it] }.toSet())
                                             lastVisited.remove(id)
                                             selected = emptySet()
                                         }) { Text("Delete Group") }
@@ -465,7 +461,7 @@ fun TabsRow(
         if (tabState.canScrollBackward || tabState.canScrollForward) {
             HorizontalScrollbar(rememberScrollbarAdapter(tabState), Modifier.fillMaxWidth())
         }
-        if (saveFailed) Text("Could not save tab settings", color = MaterialTheme.colors.error)
+        if (layoutState.saveFailed) Text("Could not save tab settings", color = MaterialTheme.colors.error)
     }
     editor?.let { edit ->
         TabEditor(edit.mode, layout.style(edit.key), layout.groups[edit.key],

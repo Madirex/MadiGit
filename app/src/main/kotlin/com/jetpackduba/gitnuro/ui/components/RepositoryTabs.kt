@@ -1,5 +1,8 @@
 package com.jetpackduba.gitnuro.ui.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.eclipse.jgit.lib.Config
 import org.eclipse.jgit.transport.URIish
 import java.io.File
@@ -10,6 +13,32 @@ import java.util.UUID
 
 private const val LOCAL_TAB = "tab"
 private const val SETTINGS = "madigit-tab.properties"
+
+internal fun tabRoot(path: String?): File? {
+    val file = path?.let { File(it).normalize() } ?: return null
+    return if (file.name == ".git") file.parentFile else file
+}
+
+internal fun tabId(root: File?, tab: Any, used: Set<String>): String {
+    val base = root?.let { "repo:" + it.absolutePath } ?: "new:" + System.identityHashCode(tab)
+    var id = base
+    var n = 1
+    while (id in used) id = "$base#${++n}"
+    return id
+}
+
+internal class TabLayoutState(val store: RepositoryTabs) {
+    var saved by mutableStateOf(runCatching { store.load() }.getOrDefault(TabLayout()))
+        private set
+    var saveFailed by mutableStateOf(false)
+        private set
+
+    fun applyLayout(next: TabLayout, initialize: Set<String> = emptySet()) {
+        val before = saved
+        saved = next
+        saveFailed = !runCatching { store.save(before, next, initialize) }.getOrDefault(false)
+    }
+}
 
 internal class RepositoryTabs(private val file: File) {
     private val locations = mutableMapOf<String, File>()

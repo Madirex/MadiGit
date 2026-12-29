@@ -8,6 +8,11 @@ import com.jetpackduba.gitnuro.domain.repositories.GlobalSettingsRepository
 import com.jetpackduba.gitnuro.domain.repositories.TabsOpenRepository
 import com.jetpackduba.gitnuro.domain.usecases.CleanRepositoriesResourcesUseCase
 import com.jetpackduba.gitnuro.ui.components.TabInformation
+import com.jetpackduba.gitnuro.domain.AppFilesManager
+import com.jetpackduba.gitnuro.ui.components.RepositoryTabs
+import com.jetpackduba.gitnuro.ui.components.TabLayoutState
+import com.jetpackduba.gitnuro.ui.components.tabId
+import com.jetpackduba.gitnuro.ui.components.tabRoot
 import com.jetpackduba.gitnuro.viewmodels.RepositoryTabViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,18 +36,36 @@ class AppViewModel @Inject constructor(
         field = MutableStateFlow<TabInformation<RepositoryTabViewModel>?>(null)
 
     private val closedTabs = ClosedTabHistory()
+    internal val tabLayout by lazy {
+        TabLayoutState(RepositoryTabs(AppFilesManager().getAppFolder().resolve("madigit-tabs.properties")))
+    }
     private var emptyFallback: TabInformation<RepositoryTabViewModel>? = null
 
     fun reopenClosedTab() {
         val closed = closedTabs.pop() ?: return
-        val restored = newAppTab2(closed.path)
         val previous = tabs.value
-        val fallback = previous.singleOrNull()?.takeIf { it === emptyFallback && it.data.tabPath == null }
-        tabs.value = if (fallback != null) listOf(restored) else previous.toMutableList().apply {
-            add(closed.index.coerceAtMost(size), restored)
+        val fallback = previous.singleOrNull()?.takeIf {
+            it === emptyFallback && it.data.tabPath == null && tabId(null, it, emptySet()) !in tabLayout.saved.styles
+        }
+        val open = if (fallback == null) previous else emptyList()
+        when (closed) {
+            is ClosedTabHistory.Repository -> {
+                val restored = newAppTab2(closed.path)
+                tabs.value = open.toMutableList().apply { add(closed.index.coerceAtMost(size), restored) }
+                selectTab(restored)
+            }
+            is ClosedTabHistory.Group -> {
+                val byId = linkedMapOf<String, TabInformation<RepositoryTabViewModel>>()
+                for (tab in open) byId[tabId(tabRoot(tab.data.tabPath), tab, byId.keys)] = tab
+                val restored = closed.snapshot.restore(tabLayout.saved, byId,
+                    create = { path -> newAppTab2(path, closed.snapshot.key) },
+                    blankId = { tab -> tabId(null, tab, emptySet()) })
+                tabLayout.applyLayout(restored.layout)
+                tabs.value = restored.tabs
+                selectTab(restored.selected)
+            }
         }
         emptyFallback = null
-        selectTab(restored)
         fallback?.data?.dispose()
     }
 
@@ -126,7 +149,8 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    internal fun closeEmptyTabs(candidates: Set<TabInformation<RepositoryTabViewModel>>) {
+    internal fun groupDeleted(snapshot: ClosedGroup, candidates: Set<TabInformation<RepositoryTabViewModel>>) {
+        closedTabs.record(ClosedTabHistory.Group(snapshot))
         if (candidates.isEmpty()) return
         val before = tabs.value
         // Recheck the live path so an opening repository is never closed as a placeholder.

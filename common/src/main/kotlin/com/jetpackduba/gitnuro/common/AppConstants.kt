@@ -21,8 +21,8 @@ object AppConstants {
     const val APP_NAME = "MadiGit"
     const val APP_DESCRIPTION =
         "MadiGit is a Git client that allows you to manage multiple repositories with a modern experience and live visual representation of your repositories' state."
-    const val APP_VERSION = "2.3.8"
-    const val APP_VERSION_CODE = 38
+    const val APP_VERSION = "2.3.9"
+    const val APP_VERSION_CODE = 39
     const val VERSION_CHECK_URL = "https://api.github.com/repos/Madirex/MadiGit/releases/latest"
 }
 
