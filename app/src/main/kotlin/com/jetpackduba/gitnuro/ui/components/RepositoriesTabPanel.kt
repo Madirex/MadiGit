@@ -362,7 +362,10 @@ fun TabsRow(
                                         DropdownMenuItem({ menu = null; editor = Editor(Edit.GROUP, id, emptySet()) }) {
                                             Text("Customize group")
                                         }
-                                        DropdownMenuItem({ menu = null; applyLayout(layout.ungroup(id)) }) { Text("Ungroup tabs") }
+                                        DropdownMenuItem({
+                                            menu = null
+                                            applyLayout(layout.ungroup(id))
+                                        }) { Text("Delete Group") }
                                     }
                                 }
                             }

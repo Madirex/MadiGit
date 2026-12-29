@@ -6,7 +6,7 @@ Descarga el ZIP de la [última versión de MadiGit](https://github.com/Madirex/M
 
 ### Actualizar desde MadiGit
 
-En las versiones del portátil de Windows x64 que incluyen el actualizador, pulsa el aviso de nueva versión de la barra inferior. Termina primero las operaciones de Git y los comandos de la terminal. Al confirmar **Actualizar y reiniciar**, MadiGit descarga el ZIP de la versión oficial, comprueba su SHA-256 y vuelve a abrirse en la misma ubicación.
+En las versiones del portátil de Windows x64 que incluyen el actualizador, pulsa el aviso de nueva versión de la barra inferior. Termina primero las operaciones de Git y los comandos de la terminal. Al confirmar **Update and restart**, MadiGit descarga el ZIP de la versión oficial, comprueba su SHA-256 y vuelve a abrirse en la misma ubicación.
 
 Los grupos, iconos, pestañas y preferencias permanecen en `%APPDATA%\gitnuro`. El reinicio cierra las sesiones de la terminal. La versión anterior se guarda en `.madigit-update-…\previous` dentro de la carpeta portátil. Cuando compruebes que todo funciona, puedes eliminar esa carpeta de actualización para recuperar espacio.
 

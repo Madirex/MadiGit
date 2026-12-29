@@ -20,7 +20,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import com.jetpackduba.gitnuro.updates.MADIGIT_RELEASES
 import com.jetpackduba.gitnuro.ui.components.tooltip.InstantTooltip
 import org.jetbrains.compose.resources.stringResource
@@ -105,8 +104,6 @@ private fun UpdateDialog(update: Update, close: () -> Unit, dismiss: () -> Unit,
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
-    val spanish = Locale.getDefault().language == "es"
-    fun label(es: String, en: String) = if (spanish) es else en
     AlertDialog(
         onDismissRequest = { if (!working) dismiss() },
         title = { Text("MadiGit ${update.appVersion}") },
@@ -114,22 +111,21 @@ private fun UpdateDialog(update: Update, close: () -> Unit, dismiss: () -> Unit,
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
                     working -> {
-                        Text(label("Descargando y verificando la actualización…", "Downloading and verifying the update…"))
+                        Text("Downloading and verifying the update…")
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                     failure != null -> {
-                        Text(label("No se pudo actualizar. Tu instalación sigue intacta.", "Update failed. Your installation is unchanged."))
+                        Text("Update failed. Your installation is unchanged.")
                         Text(failure.orEmpty(), style = MaterialTheme.typography.caption)
-                        TextButton(onClick = { openUrl(update.downloadUrl) }) { Text(label("Descarga manual", "Manual download")) }
+                        TextButton(onClick = { openUrl(update.downloadUrl) }) { Text("Manual download") }
                     }
-                    else -> Text(label(
-                        "MadiGit se reiniciará y conservará tus preferencias, grupos y pestañas. Termina las operaciones de Git y los comandos de la terminal antes de continuar.",
+                    else -> Text(
                         "MadiGit will restart and keep your settings, groups and tabs. Finish any Git operations and terminal commands before continuing."
-                    ))
+                    )
                 }
             }
         },
-        dismissButton = { if (!working) TextButton(onClick = dismiss) { Text(label("Cancelar", "Cancel")) } },
+        dismissButton = { if (!working) TextButton(onClick = dismiss) { Text("Cancel") } },
         confirmButton = {
             if (!working) TextButton(onClick = {
                 working = true
@@ -145,7 +141,7 @@ private fun UpdateDialog(update: Update, close: () -> Unit, dismiss: () -> Unit,
                     }
                     close()
                 }
-            }) { Text(label("Actualizar y reiniciar", "Update and restart")) }
+            }) { Text("Update and restart") }
         },
     )
 }

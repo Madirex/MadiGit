@@ -16,6 +16,33 @@ class RepositoryTabsTest {
     }
 
     @Test
+    fun deleteGroupPreservesTabsAndClearsSavedMembership(@TempDir dir: File) {
+        val roots = listOf("first", "second", "other").map { repo(dir.resolve(it)) }
+        val ids = roots.map { "repo:" + it.absolutePath }
+        val prefs = dir.resolve("tabs.properties")
+        val store = RepositoryTabs(prefs)
+        val grouped = TabLayout().customize(ids.first(), "Custom", "", "image", true)
+            .createGroup(ids.take(2).toSet() + "new:1", "Remove")
+            .createGroup(setOf(ids.last()), "Keep")
+        grouped.save(prefs)
+        store.load()
+        assertTrue(store.save(TabLayout(), grouped, ids.toSet()))
+        val key = grouped.style(ids.first()).group!!
+        val result = grouped.ungroup(key)
+        assertFalse(key in result.groups)
+        assertEquals(ids.take(2) + "new:1", result.members(ids + "new:1", null))
+        assertEquals(grouped.style(ids.last()), result.style(ids.last()))
+        assertTrue(store.save(grouped, result))
+        val reopened = RepositoryTabs(prefs).load()
+        assertFalse(key in reopened.groups)
+        assertEquals(grouped.style(ids.first()).copy(group = null), reopened.style(ids.first()))
+        roots.take(2).forEachIndexed { index, root ->
+            val restored = RepositoryTabs(prefs).restore(TabLayout(), ids[index], root)
+            assertNull(restored.style(ids[index]).group)
+        }
+    }
+
+    @Test
     fun keepsNewTabInGroupUntilRepositoryOpens() {
         val layout = TabLayout().createGroup(setOf("old"), "Work")
         val key = layout.groups.keys.single()
