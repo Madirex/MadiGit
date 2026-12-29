@@ -46,7 +46,8 @@ class TabLayoutTest {
         val key = layout.groups.keys.single()
         assertEquals(listOf(key), layout.headers(tabs))
         assertEquals(listOf(UNGROUPED, key), layout.assign(setOf("coding"), null).headers(tabs))
-        assertEquals(emptyList<String>(), layout.ungroup(key).headers(tabs))
+        assertEquals(listOf(UNGROUPED), layout.ungroup(key).headers(tabs))
+        assertEquals(emptyList<String>(), layout.headers(emptyList()))
     }
 
     @Test

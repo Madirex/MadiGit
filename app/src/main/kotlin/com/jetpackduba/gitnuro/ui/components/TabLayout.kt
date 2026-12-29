@@ -79,7 +79,7 @@ internal data class TabLayout(
 
     fun headers(ids: List<String>): List<String> {
         val active = activeGroups(ids)
-        if (active.isEmpty() || ids.none { style(it).group == null }) return active
+        if (ids.none { style(it).group == null }) return active
         return (listOf(UNGROUPED) + active).sortedBy { groups[it]?.order ?: ungroupedOrder }
     }
 

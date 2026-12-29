@@ -22,7 +22,7 @@ val linuxArmTarget = "aarch64-unknown-linux-gnu"
 val linuxX64Target = "x86_64-unknown-linux-gnu"
 
 // Remember to update Constants.APP_VERSION when changing this version
-val projectVersion = "2.3.3"
+val projectVersion = "2.3.4"
 
 val projectName = "MadiGit"
 

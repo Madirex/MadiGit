@@ -2,6 +2,7 @@ package com.jetpackduba.gitnuro.ui.components
 
 import org.eclipse.jgit.api.Git
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -10,6 +11,10 @@ class PendingWorkTest {
     @Test
     fun changesBeforeFirstCommitAndAfterPush(@TempDir root: File) {
         Git.init().setDirectory(root).setInitialBranch("main").call().use { git ->
+            git.repository.config.apply {
+                setString("remote", "origin", "url", "https://example.org/repository.git")
+                save()
+            }
             assertEquals(PendingWork(), checkPendingWork(root))
             val file = root.resolve("file.txt")
             file.writeText("one")
@@ -30,6 +35,16 @@ class PendingWorkTest {
                 .setCommitter("Test", "test@example.org").call()
             git.checkout().setName("main").call()
             assertEquals(PendingWork(unpushed = true), checkPendingWork(root))
+        }
+    }
+
+    @Test
+    fun localOnlyRepositoryIsSkippedEvenWithCommitsAndChanges(@TempDir root: File) {
+        Git.init().setDirectory(root).call().use { git ->
+            git.commit().setAllowEmpty(true).setMessage("local").setAuthor("Test", "test@example.org")
+                .setCommitter("Test", "test@example.org").call()
+            root.resolve("file.txt").writeText("local")
+            assertNull(checkPendingWork(root))
         }
     }
 

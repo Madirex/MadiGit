@@ -21,8 +21,10 @@ internal data class PendingWork(
     }.joinToString(" · ").ifEmpty { "Clean at last check" }
 }
 
-internal fun checkPendingWork(root: File): PendingWork = try {
+// A local-only repository has no publication target. Skip it even if stale remote refs remain.
+internal fun checkPendingWork(root: File): PendingWork? = try {
     Git.open(root).use { git ->
+        if (git.remoteList().call().none { it.getURIs().isNotEmpty() || it.getPushURIs().isNotEmpty() }) return null
         val status = git.status().call()
         PendingWork(
             staged = status.added.isNotEmpty() || status.changed.isNotEmpty() || status.removed.isNotEmpty(),
