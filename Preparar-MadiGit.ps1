@@ -105,6 +105,7 @@ try {
         'ui/components/TabPreferences.kt'
         'ui/dialogs/settings/TabSettings.kt'
         'ui/diff/DiffImage.kt'
+        'ui/diff/DiffSearch.kt'
         'ui/components/BottomInfoBar.kt'
         'updates/Update.kt'
         'updates/UpdatesRepository.kt'
@@ -125,6 +126,7 @@ try {
         'viewmodels/RepositoryTabViewModel.kt'
     ).ForEach({ Join-Path $source $_ })
     $sources += Join-Path $PSScriptRoot 'portable/PortableTabSettings.kt'
+    $sources += Join-Path $PSScriptRoot 'data/src/main/kotlin/com/jetpackduba/gitnuro/data/git/diff/GetDiffContentGitAction.kt'
     $classpath = (Get-ChildItem -LiteralPath $appDir -Filter '*.jar').FullName -join ';'
     $original = (Get-ChildItem -LiteralPath $appDir -Filter 'app-*.jar' | Select-Object -First 1).FullName
     $plugin = Join-Path $compiler 'kotlin-compose-compiler-plugin-embeddable.jar'

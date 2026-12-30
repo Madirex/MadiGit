@@ -146,76 +146,80 @@ fun DiffPane(
 
                 val scrollState by viewModel.diffLazyListState.collectAsState()
 
-                when (diffResult) {
-                    is DiffResult.TextSplit -> HunkSplitTextDiff(
-                        diffType = diffType,
-                        scrollState = scrollState,
-                        diffResult = diffResult,
-                        canUseHunkActions = isRepositoryInSafeState,
-                        onUnstageHunk = { entry, hunk ->
-                            viewModel.unstageHunk(entry, hunk)
-                        },
-                        onStageHunk = { entry, hunk ->
-                            viewModel.stageHunk(entry, hunk)
-                        },
-                        onResetHunk = { entry, hunk ->
-                            viewModel.resetHunk(entry, hunk)
-                        },
-                        onUnStageLine = { entry, hunk, line ->
-                            if (diffType is DiffType.UncommittedDiff) {
-                                if (diffType.entryType == EntryType.STAGED)
-                                    viewModel.unstageHunkLine(entry, hunk, line)
-                                else {
-                                    viewModel.stageHunkLine(entry, hunk, line)
+                val highlights = if (diffResult is DiffResult.TextDiff) DiffSearchBar(diffResult, scrollState) else null
+                CompositionLocalProvider(LocalHighlights provides highlights) {
+                    when (diffResult) {
+                        is DiffResult.TextSplit -> HunkSplitTextDiff(
+                            diffType = diffType,
+                            scrollState = scrollState,
+                            diffResult = diffResult,
+                            canUseHunkActions = isRepositoryInSafeState,
+                            onUnstageHunk = { entry, hunk ->
+                                viewModel.unstageHunk(entry, hunk)
+                            },
+                            onStageHunk = { entry, hunk ->
+                                viewModel.stageHunk(entry, hunk)
+                            },
+                            onResetHunk = { entry, hunk ->
+                                viewModel.resetHunk(entry, hunk)
+                            },
+                            onUnStageLine = { entry, hunk, line ->
+                                if (diffType is DiffType.UncommittedDiff) {
+                                    if (diffType.entryType == EntryType.STAGED)
+                                        viewModel.unstageHunkLine(entry, hunk, line)
+                                    else {
+                                        viewModel.stageHunkLine(entry, hunk, line)
+                                    }
                                 }
+                            },
+                            onDiscardLine = { entry, hunk, line ->
+                                viewModel.discardHunkLine(entry, hunk, line)
                             }
-                        },
-                        onDiscardLine = { entry, hunk, line ->
-                            viewModel.discardHunkLine(entry, hunk, line)
-                        }
-                    )
-
-                    is DiffResult.Text -> HunkUnifiedTextDiff(
-                        diffType = diffType,
-                        scrollState = scrollState,
-                        diffResult = diffResult,
-                        canUseHunkActions = isRepositoryInSafeState,
-                        onUnstageHunk = { entry, hunk ->
-                            viewModel.unstageHunk(entry, hunk)
-                        },
-                        onStageHunk = { entry, hunk ->
-                            viewModel.stageHunk(entry, hunk)
-                        },
-                        onResetHunk = { entry, hunk ->
-                            viewModel.resetHunk(entry, hunk)
-                        },
-                        onUnStageLine = { entry, hunk, line ->
-                            if (diffType is DiffType.UncommittedDiff) {
-                                if (diffType.entryType == EntryType.STAGED)
-                                    viewModel.unstageHunkLine(entry, hunk, line)
-                                else {
-                                    viewModel.stageHunkLine(entry, hunk, line)
-                                }
-                            }
-                        },
-                        onDiscardLine = { entry, hunk, line ->
-                            viewModel.discardHunkLine(entry, hunk, line)
-                        }
-                    )
-
-                    is DiffResult.NonText -> {
-                        NonTextDiff(
-                            diffResult,
-                            onOpenFileWithExternalApp = { path -> viewModel.openFileWithExternalApp(path) })
-                    }
-
-                    is DiffResult.Submodule -> {
-                        SubmoduleDiff(
-                            diffResult,
-                            onOpenSubmodule = { viewModel.onOpenSubmoduleInTab(diffResult.diffEntry.filePath) }
                         )
+
+                        is DiffResult.Text -> HunkUnifiedTextDiff(
+                            diffType = diffType,
+                            scrollState = scrollState,
+                            diffResult = diffResult,
+                            canUseHunkActions = isRepositoryInSafeState,
+                            onUnstageHunk = { entry, hunk ->
+                                viewModel.unstageHunk(entry, hunk)
+                            },
+                            onStageHunk = { entry, hunk ->
+                                viewModel.stageHunk(entry, hunk)
+                            },
+                            onResetHunk = { entry, hunk ->
+                                viewModel.resetHunk(entry, hunk)
+                            },
+                            onUnStageLine = { entry, hunk, line ->
+                                if (diffType is DiffType.UncommittedDiff) {
+                                    if (diffType.entryType == EntryType.STAGED)
+                                        viewModel.unstageHunkLine(entry, hunk, line)
+                                    else {
+                                        viewModel.stageHunkLine(entry, hunk, line)
+                                    }
+                                }
+                            },
+                            onDiscardLine = { entry, hunk, line ->
+                                viewModel.discardHunkLine(entry, hunk, line)
+                            }
+                        )
+
+                        is DiffResult.NonText -> {
+                            NonTextDiff(
+                                diffResult,
+                                onOpenFileWithExternalApp = { path -> viewModel.openFileWithExternalApp(path) })
+                        }
+
+                        is DiffResult.Submodule -> {
+                            SubmoduleDiff(
+                                diffResult,
+                                onOpenSubmodule = { viewModel.onOpenSubmoduleInTab(diffResult.diffEntry.filePath) }
+                            )
+                        }
                     }
                 }
+
             }
 
             is ViewDiffResult.Loading -> {
@@ -953,6 +957,12 @@ private fun DiffHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (isTextDiff) {
+                val search = LocalDiffSearch.current
+                IconButton(onClick = search::open, modifier = Modifier.size(24.dp)) {
+                    Icon(painterResource(Res.drawable.search), "Find in diff", tint = MaterialTheme.colors.onBackground)
+                }
+            }
             if (diffType.statusType != StatusType.ADDED && diffType.statusType != StatusType.REMOVED && isTextDiff) {
                 DiffTypeButtons(
                     diffType = textDiffViewType,
@@ -1213,8 +1223,6 @@ fun DiffLineText(line: Line, diffType: DiffType, onActionTriggered: () -> Unit) 
     val fileExtension = diffType.filePath.split(".").lastOrNull()
     val syntaxHighlighter = getSyntaxHighlighterFromExtension(fileExtension)
 
-    val text = line.text
-    val matchLine = line.textDiffed
     val hoverInteraction = remember { MutableInteractionSource() }
     val isHovered by hoverInteraction.collectIsHoveredAsState()
 
@@ -1251,13 +1259,13 @@ fun DiffLineText(line: Line, diffType: DiffType, onActionTriggered: () -> Unit) 
             )
         }
 
-        DiffText(text, matchLine, syntaxHighlighter)
+        DiffText(line, syntaxHighlighter)
     }
 }
 
 @Composable
-fun DiffText(text: String, matchLine: MatchLine?, syntaxHighlighter: SyntaxHighlighter) {
-    val line = matchLine ?: MatchLine(listOf(DiffMatchPatch.Diff(DiffMatchPatch.Operation.EQUAL, text)))
+private fun DiffText(source: Line, syntaxHighlighter: SyntaxHighlighter) {
+    val line = source.textDiffed ?: MatchLine(listOf(DiffMatchPatch.Diff(DiffMatchPatch.Operation.EQUAL, source.text)))
 
     val diffContentRemoved = MaterialTheme.colors.diffContentRemoved
     val diffComment = MaterialTheme.colors.diffComment
@@ -1278,7 +1286,7 @@ fun DiffText(text: String, matchLine: MatchLine?, syntaxHighlighter: SyntaxHighl
     }
 
     Text(
-        text = annotatedString,
+        text = LocalHighlights.current?.applyTo(source, annotatedString) ?: annotatedString,
         modifier = Modifier
             .padding(start = 16.dp)
             .fillMaxWidth(),

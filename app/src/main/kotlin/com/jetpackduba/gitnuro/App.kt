@@ -13,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import com.jetpackduba.gitnuro.ui.diff.DiffSearchController
+import com.jetpackduba.gitnuro.ui.diff.LocalDiffSearch
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
@@ -321,11 +323,13 @@ class App @Inject constructor(
         val currentTab = appViewModel.currentTab.collectAsState().value
 
         if (currentTab != null) {
+            val search = remember(currentTab) { DiffSearchController() }
             Column(
                 modifier = Modifier
                     .background(MaterialTheme.colors.background)
                     .onPreviewKeyEvent {
                         when {
+                            search.handle(it) -> true
                             it.matchesBinding(KeybindingOption.REOPEN_CLOSED_TAB) -> {
                                 appViewModel.reopenClosedTab()
                                 true
@@ -372,7 +376,7 @@ class App @Inject constructor(
                     }
                 )
 
-                CompositionLocalProvider(LocalTab provides currentTab.data) {
+                CompositionLocalProvider(LocalTab provides currentTab.data, LocalDiffSearch provides search) {
                     TabContent(currentTab.data)
                 }
             }

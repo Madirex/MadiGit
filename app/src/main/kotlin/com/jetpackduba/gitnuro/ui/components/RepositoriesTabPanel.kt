@@ -49,6 +49,7 @@ import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.close
 import com.jetpackduba.gitnuro.ui.ClosedGroup
 import com.jetpackduba.gitnuro.extensions.handMouseClickable
+import com.jetpackduba.gitnuro.domain.extensions.openFileInFolder
 import com.jetpackduba.gitnuro.extensions.handOnHover
 import com.jetpackduba.gitnuro.extensions.onMiddleMouseButtonClick
 import com.jetpackduba.gitnuro.ui.components.tooltip.InstantTooltip
@@ -107,6 +108,7 @@ internal fun TabsRow(
         if (root != null) roots[id] = root
     }
     val ids = byId.keys.toList()
+    val tabScope = rememberCoroutineScope()
     val groupsEnabled = TabPreferences.shared.groups
     val pendingEnabled = TabPreferences.shared.pending
     val repositories = roots.values.toSet()
@@ -443,6 +445,9 @@ internal fun TabsRow(
                             TabMenu(selection.size, activeGroups.filterNot { it == currentGroup }.associateWith {
                                 layout.groups.getValue(it).label.ifBlank { "Group " + (activeGroups.indexOf(it) + 1) }
                             }, currentGroup != null, groupsEnabled,
+                                openDirectory = roots[id]?.let { root ->
+                                    { tabScope.launch(Dispatchers.IO) { root.openFileInFolder() }; Unit }
+                                },
                                 onDismiss = { menu = null },
                                 edit = { editor = Editor(it, id, selection) },
                                 assign = { applyLayout(layout.assign(selection, it)); selected = emptySet() })
@@ -487,7 +492,8 @@ internal fun TabsRow(
 
 @Composable
 private fun TabMenu(
-    count: Int, groups: Map<String, String>, grouped: Boolean, groupsEnabled: Boolean, onDismiss: () -> Unit,
+    count: Int, groups: Map<String, String>, grouped: Boolean, groupsEnabled: Boolean,
+    openDirectory: (() -> Unit)?, onDismiss: () -> Unit,
     edit: (Edit) -> Unit, assign: (String?) -> Unit,
 ) {
     var choosing by remember { mutableStateOf(false) }
@@ -500,6 +506,7 @@ private fun TabMenu(
             }
         } else {
             DropdownMenuItem({ onDismiss(); edit(Edit.TAB) }) { Text("Customize tab") }
+            if (openDirectory != null) DropdownMenuItem({ onDismiss(); openDirectory() }) { Text("Open directory") }
             if (groupsEnabled) DropdownMenuItem({ onDismiss(); edit(Edit.CREATE) }) { Text("Create group ($count)") }
             if (groups.isNotEmpty()) DropdownMenuItem({ choosing = true }) { Text("Move to another group…") }
             if (grouped) DropdownMenuItem({ onDismiss(); assign(null) }) { Text("Remove from group") }
